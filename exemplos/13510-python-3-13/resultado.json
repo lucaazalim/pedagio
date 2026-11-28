@@ -1,0 +1,2018 @@
+{
+ "ferramenta": "Pedágio 0.1",
+ "titulo": "Sair dos módulos cgi, crypt e smtpd, removidos no Python 3.13",
+ "referencia": "https://trac.edgewall.org/ticket/13510",
+ "repo": "trac",
+ "rev": "9dc929443ea727299499a63a8358b374e84cdbeb",
+ "rev_data": "2022-12-29",
+ "pedido": "Ticket #13510 do Trac (defect, componente general)\n\nResumo: cgi, crypt and smtpd modules are deprecated since Python 3.11 and will be removed in Python 3.13\n\n* [https://docs.python.org/3/whatsnew/3.11.html What’s New In Python 3.11 — Python 3.11.1 documentation]\n * [https://peps.python.org/pep-0594/ PEP 594 – Removing dead batteries from the standard library | peps.python.org]\n\n{{{\ntrac/util/compat.py:25: DeprecationWarning: 'crypt' is deprecated and slated for removal in Python 3.13\n  from crypt import crypt\ntrac/web/api.py:20: DeprecationWarning: 'cgi' is deprecated and slated for removal in Python 3.13\n  import cgi\ntrac/tests/notification.py:22: DeprecationWarning: The asyncore module is deprecated and will be removed in Python 3.12. The recommended replacement is asyncio\n  import asyncore\ntrac/tests/notification.py:27: DeprecationWarning: The smtpd module is deprecated and unmaintained and will be removed in Python 3.12.  Please see aiosmtpd (https://aiosmtpd.readthedocs.io/) for the recommended replacement.\n  import smtpd\n/usr/lib/python3.11/smtpd.py:97: DeprecationWarning: The asynchat module is deprecated and will be removed in Python 3.12. The recommended replacement is asyncio\n  import asynchat\ntrac/tests/attachment.py:770: DeprecationWarning: unittest.makeSuite() is deprecated and will be removed in Python 3.13. Please use unittest.TestLoader.loadTestsFromTestCase() instead.\n  suite.addTest(unittest.makeSuite(AttachmentTestCase))\n...\n}}}\n\n{{{\n$ git grep '\\(import\\|from\\) *\\<\\(audioop\\|cgi\\|cgitb\\|chunk\\|crypt\\|imghdr\\|mailcap\\|msilib\\|nntplib\\|nis\\|ossaudiodev\\|pipes\\|smtpd\\|sndhdr\\|spwd\\|sunau\\|telnetlib\\|uu\\|xdrlib\\)\\>'\ncontrib/htpasswd.py:from trac.util.compat import crypt, wait_for_file_mtime_change\ntrac/tests/notification.py:import smtpd\ntrac/util/compat.py:    from crypt import crypt\ntrac/web/_fcgi.py:        import cgi\ntrac/web/api.py:import cgi\ntrac/web/auth.py:from trac.util.compat import crypt\ntrac/web/main.py:import cgi\ntrac/web/tests/auth.py:from trac.util.compat import crypt\n}}}",
+ "base": {
+  "modulos": 309,
+  "modulos_codigo": 180,
+  "evidencias": 1299
+ },
+ "baseline_bm25": [
+  "trac/web/modpython_frontend.py",
+  "trac/util/__init__.py",
+  "trac/util/compat.py",
+  "trac/wiki/admin.py",
+  "trac/web/cgi_frontend.py",
+  "trac/wiki/test.py"
+ ],
+ "localizacao": {
+  "resumo_do_pedido": "Remover a dependência dos módulos cgi, crypt e smtpd da biblioteca padrão, obsoletos desde o Python 3.11 e removidos no 3.13, substituindo seus usos no código do Trac.",
+  "tipo_de_manutencao": "adaptativa",
+  "candidatos": [
+   {
+    "arquivo": "trac/web/api.py",
+    "papel": "ponto de mudança",
+    "simbolos": [
+     "_FieldStorage",
+     "Request",
+     "_RequestArgs"
+    ],
+    "justificativa": "Importa cgi e provavelmente usa cgi.FieldStorage (via _FieldStorage) para interpretar os argumentos e uploads da requisição. Esse parsing terá de ser reimplementado, por exemplo com email/multipart.",
+    "confianca": "alta"
+   },
+   {
+    "arquivo": "trac/util/compat.py",
+    "papel": "ponto de mudança",
+    "simbolos": [
+     "wait_for_file_mtime_change"
+    ],
+    "justificativa": "Faz 'from crypt import crypt' e reexporta crypt para o resto do sistema. A importação precisa ficar condicional ou ser trocada por outra implementação, como passlib.",
+    "confianca": "alta"
+   },
+   {
+    "arquivo": "trac/web/main.py",
+    "papel": "ponto de mudança",
+    "simbolos": [
+     "RequestDispatcher",
+     "dispatch_request",
+     "send_internal_error"
+    ],
+    "justificativa": "Importa cgi diretamente. Provavelmente usa cgi.escape ou funções de parsing, que precisam ser substituídas.",
+    "confianca": "alta"
+   },
+   {
+    "arquivo": "trac/web/_fcgi.py",
+    "papel": "ponto de mudança",
+    "simbolos": [
+     "Request",
+     "CGIRequest",
+     "WSGIServer"
+    ],
+    "justificativa": "Faz um 'import cgi' local, provavelmente para uma página de teste ou depuração. Essa importação precisa ser removida ou substituída.",
+    "confianca": "alta"
+   },
+   {
+    "arquivo": "trac/web/auth.py",
+    "papel": "ponto de mudança",
+    "simbolos": [
+     "HTTPAuthentication",
+     "PasswordFileAuthentication",
+     "BasicAuthentication"
+    ],
+    "justificativa": "Importa crypt de trac.util.compat para validar senhas htpasswd. Deve tratar a ausência de crypt quando o módulo for removido.",
+    "confianca": "alta"
+   },
+   {
+    "arquivo": "trac/web/standalone.py",
+    "papel": "provável impacto",
+    "simbolos": [
+     "AuthenticationMiddleware",
+     "main"
+    ],
+    "justificativa": "Configura a autenticação Basic e Digest do servidor standalone usando as classes de trac/web/auth.py, que dependem de crypt. Pode precisar acompanhar a mudança.",
+    "confianca": "baixa"
+   }
+  ],
+  "incertezas": [
+   "contrib/htpasswd.py também importa crypt, mas não aparece no mapa, então não foi listado.",
+   "As correções de testes (trac/tests/notification.py com smtpd/asyncore e unittest.makeSuite) ficam para a etapa de testes.",
+   "Pelo mapa não dá para saber se cgi é usado em trac/web/main.py só para escape ou também para parsing.",
+   "O substituto de crypt (passlib, bcrypt ou degradação controlada) não está definido no ticket."
+  ]
+ },
+ "rota": {
+  "trechos": [
+   {
+    "arquivo": "trac/web/api.py",
+    "papel": "ponto de mudança",
+    "motivo": "apontado pela IA: Importa cgi e provavelmente usa cgi.FieldStorage (via _FieldStorage) para interpretar os argumentos e uploads da requisição. Esse parsing terá de ser reimplementado, por exemplo com email/multipart.",
+    "evidencias_motivo": [],
+    "simbolos": [
+     "_FieldStorage",
+     "Request",
+     "_RequestArgs"
+    ],
+    "indicadores": {
+     "exposicao": 0.86,
+     "complexidade": 0.7,
+     "testes": 0.0,
+     "conhecimento": 0.9,
+     "satd": 1.0,
+     "acoplamento": 0.96,
+     "impacto": 0.65
+    },
+    "nota": 68.6,
+    "quadrante": "Forte candidato à ação",
+    "evidencias": [
+     "AUT:trac/web/api.py",
+     "CC:trac/web/api.py::Request._parse_arg_list",
+     "CC:trac/web/api.py::Request.redirect",
+     "CC:trac/web/api.py::Request.write",
+     "CHURN:trac/web/api.py",
+     "COCH:trac/web/api.py<->trac/web/main.py",
+     "DEP:trac/web/api.py",
+     "IDADE:trac/web/api.py",
+     "SATD:trac/web/api.py:756",
+     "SATD:trac/web/api.py:765",
+     "SATD:trac/web/api.py:939",
+     "TESTE:trac/web/api.py"
+    ]
+   },
+   {
+    "arquivo": "trac/util/compat.py",
+    "papel": "ponto de mudança",
+    "motivo": "apontado pela IA: Faz 'from crypt import crypt' e reexporta crypt para o resto do sistema. A importação precisa ficar condicional ou ser trocada por outra implementação, como passlib.",
+    "evidencias_motivo": [],
+    "simbolos": [
+     "wait_for_file_mtime_change"
+    ],
+    "indicadores": {
+     "exposicao": 0.86,
+     "complexidade": 0.39,
+     "testes": 0.0,
+     "conhecimento": 0.6,
+     "satd": 0.0,
+     "acoplamento": 0.82,
+     "impacto": 0.25
+    },
+    "nota": 46.5,
+    "quadrante": "Reduzir oportunisticamente",
+    "evidencias": [
+     "AUT:trac/util/compat.py",
+     "CHURN:trac/util/compat.py",
+     "DEP:trac/util/compat.py",
+     "IDADE:trac/util/compat.py",
+     "TESTE:trac/util/compat.py"
+    ]
+   },
+   {
+    "arquivo": "trac/web/main.py",
+    "papel": "ponto de mudança",
+    "motivo": "apontado pela IA: Importa cgi diretamente. Provavelmente usa cgi.escape ou funções de parsing, que precisam ser substituídas.",
+    "evidencias_motivo": [],
+    "simbolos": [
+     "RequestDispatcher",
+     "dispatch_request",
+     "send_internal_error"
+    ],
+    "indicadores": {
+     "exposicao": 0.96,
+     "complexidade": 0.93,
+     "testes": 0.0,
+     "conhecimento": 0.76,
+     "satd": 0.0,
+     "acoplamento": 0.82,
+     "impacto": 0.42
+    },
+    "nota": 62.2,
+    "quadrante": "Reduzir oportunisticamente",
+    "evidencias": [
+     "AUT:trac/web/main.py",
+     "CC:trac/web/main.py::RequestDispatcher.dispatch",
+     "CC:trac/web/main.py::dispatch_request",
+     "CC:trac/web/main.py::get_environments",
+     "CC:trac/web/main.py::send_internal_error",
+     "CHURN:trac/web/main.py",
+     "DEP:trac/web/main.py",
+     "IDADE:trac/web/main.py",
+     "TESTE:trac/web/main.py"
+    ]
+   },
+   {
+    "arquivo": "trac/web/_fcgi.py",
+    "papel": "ponto de mudança",
+    "motivo": "apontado pela IA: Faz um 'import cgi' local, provavelmente para uma página de teste ou depuração. Essa importação precisa ser removida ou substituída.",
+    "evidencias_motivo": [],
+    "simbolos": [
+     "Request",
+     "CGIRequest",
+     "WSGIServer"
+    ],
+    "indicadores": {
+     "exposicao": 0.07,
+     "complexidade": 0.91,
+     "testes": 1.0,
+     "conhecimento": 0.34,
+     "satd": 0.0,
+     "acoplamento": 0.82,
+     "impacto": 0.56
+    },
+    "nota": 53.3,
+    "quadrante": "Analisar contexto",
+    "evidencias": [
+     "AUT:trac/web/_fcgi.py",
+     "CC:trac/web/_fcgi.py::Connection.process_input",
+     "CC:trac/web/_fcgi.py::Server._setupSocket",
+     "CC:trac/web/_fcgi.py::Server.run",
+     "CC:trac/web/_fcgi.py::WSGIServer.handler",
+     "CHURN:trac/web/_fcgi.py",
+     "DEP:trac/web/_fcgi.py",
+     "IDADE:trac/web/_fcgi.py",
+     "TAM:trac/web/_fcgi.py",
+     "TESTE:trac/web/_fcgi.py"
+    ]
+   },
+   {
+    "arquivo": "trac/web/auth.py",
+    "papel": "ponto de mudança",
+    "motivo": "apontado pela IA: Importa crypt de trac.util.compat para validar senhas htpasswd. Deve tratar a ausência de crypt quando o módulo for removido.",
+    "evidencias_motivo": [],
+    "simbolos": [
+     "HTTPAuthentication",
+     "PasswordFileAuthentication",
+     "BasicAuthentication"
+    ],
+    "indicadores": {
+     "exposicao": 0.96,
+     "complexidade": 0.5,
+     "testes": 0.0,
+     "conhecimento": 0.53,
+     "satd": 1.0,
+     "acoplamento": 0.82,
+     "impacto": 0.51
+    },
+    "nota": 60.2,
+    "quadrante": "Forte candidato à ação",
+    "evidencias": [
+     "AUT:trac/web/auth.py",
+     "CC:trac/web/auth.py::LoginModule._do_login",
+     "CHURN:trac/web/auth.py",
+     "COCH:trac/web/auth.py<->trac/web/main.py",
+     "DEP:trac/web/auth.py",
+     "IDADE:trac/web/auth.py",
+     "SATD:trac/web/auth.py:316",
+     "SATD:trac/web/auth.py:323",
+     "SATD:trac/web/auth.py:396",
+     "SATD:trac/web/auth.py:406",
+     "TESTE:trac/web/auth.py"
+    ]
+   },
+   {
+    "arquivo": "trac/web/standalone.py",
+    "papel": "provável impacto",
+    "motivo": "apontado pela IA: Configura a autenticação Basic e Digest do servidor standalone usando as classes de trac/web/auth.py, que dependem de crypt. Pode precisar acompanhar a mudança.",
+    "evidencias_motivo": [],
+    "simbolos": [
+     "AuthenticationMiddleware",
+     "main"
+    ],
+    "indicadores": {
+     "exposicao": 0.86,
+     "complexidade": 0.81,
+     "testes": 1.0,
+     "conhecimento": 0.72,
+     "satd": 0.33,
+     "acoplamento": 0.82,
+     "impacto": 0.72
+    },
+    "nota": 80.0,
+    "quadrante": "Forte candidato à ação",
+    "evidencias": [
+     "AUT:trac/web/standalone.py",
+     "CC:trac/web/standalone.py::main",
+     "CC:trac/web/standalone.py::parse_args",
+     "CHURN:trac/web/standalone.py",
+     "DEP:trac/web/standalone.py",
+     "IDADE:trac/web/standalone.py",
+     "SATD:trac/web/standalone.py:206",
+     "TESTE:trac/web/standalone.py"
+    ]
+   },
+   {
+    "arquivo": "trac/util/__init__.py",
+    "papel": "dependência usada",
+    "motivo": "o código que será tocado em trac/web/api.py usa as_bool, as_int, lazy, normalize_filename, que vem daqui",
+    "evidencias_motivo": [
+     "DEP:trac/util/__init__.py"
+    ],
+    "simbolos": [
+     "as_bool",
+     "as_int",
+     "lazy",
+     "normalize_filename"
+    ],
+    "indicadores": {
+     "exposicao": 0.86,
+     "complexidade": 0.48,
+     "testes": 0.0,
+     "conhecimento": 0.65,
+     "satd": 0.33,
+     "acoplamento": 0.82,
+     "impacto": 0.37
+    },
+    "nota": 52.3,
+    "quadrante": "Reduzir oportunisticamente",
+    "evidencias": [
+     "AUT:trac/util/__init__.py",
+     "CC:trac/util/__init__.py::copytree",
+     "CC:trac/util/__init__.py::get_pkginfo",
+     "CC:trac/util/__init__.py::get_sources",
+     "CC:trac/util/__init__.py::md5crypt",
+     "CC:trac/util/__init__.py::native_path",
+     "CHURN:trac/util/__init__.py",
+     "DEP:trac/util/__init__.py",
+     "IDADE:trac/util/__init__.py",
+     "SATD:trac/util/__init__.py:552",
+     "TAM:trac/util/__init__.py",
+     "TESTE:trac/util/__init__.py"
+    ]
+   },
+   {
+    "arquivo": "trac/util/translation.py",
+    "papel": "dependência usada",
+    "motivo": "o código que será tocado em trac/web/api.py usa _, tag_, que vem daqui",
+    "evidencias_motivo": [
+     "DEP:trac/util/translation.py"
+    ],
+    "simbolos": [
+     "_",
+     "tag_"
+    ],
+    "indicadores": {
+     "exposicao": 0.79,
+     "complexidade": 0.39,
+     "testes": 0.0,
+     "conhecimento": 0.7,
+     "satd": 0.67,
+     "acoplamento": 0.82,
+     "impacto": 0.44
+    },
+    "nota": 53.0,
+    "quadrante": "Reduzir oportunisticamente",
+    "evidencias": [
+     "AUT:trac/util/translation.py",
+     "CHURN:trac/util/translation.py",
+     "DEP:trac/util/translation.py",
+     "IDADE:trac/util/translation.py",
+     "SATD:trac/util/translation.py:181",
+     "SATD:trac/util/translation.py:449",
+     "TESTE:trac/util/translation.py"
+    ]
+   },
+   {
+    "arquivo": "trac/util/datefmt.py",
+    "papel": "dependência usada",
+    "motivo": "o código que será tocado em trac/web/api.py usa http_date, localtz, que vem daqui",
+    "evidencias_motivo": [
+     "DEP:trac/util/datefmt.py"
+    ],
+    "simbolos": [
+     "http_date",
+     "localtz"
+    ],
+    "indicadores": {
+     "exposicao": 0.86,
+     "complexidade": 0.19,
+     "testes": 0.0,
+     "conhecimento": 0.9,
+     "satd": 0.33,
+     "acoplamento": 0.82,
+     "impacto": 0.36
+    },
+    "nota": 50.3,
+    "quadrante": "Reduzir oportunisticamente",
+    "evidencias": [
+     "AUT:trac/util/datefmt.py",
+     "CC:trac/util/datefmt.py::LocalTimezone._tzinfo",
+     "CC:trac/util/datefmt.py::_format_datetime",
+     "CC:trac/util/datefmt.py::_i18n_parse_date_0",
+     "CC:trac/util/datefmt.py::_i18n_parse_date_pattern",
+     "CC:trac/util/datefmt.py::_parse_relative_time",
+     "CHURN:trac/util/datefmt.py",
+     "DEP:trac/util/datefmt.py",
+     "IDADE:trac/util/datefmt.py",
+     "SATD:trac/util/datefmt.py:168",
+     "TAM:trac/util/datefmt.py",
+     "TESTE:trac/util/datefmt.py"
+    ]
+   },
+   {
+    "arquivo": "trac/test.py",
+    "papel": "dependente",
+    "motivo": "importa Request, _RequestArgs de trac/web/api.py",
+    "evidencias_motivo": [
+     "DEP:trac/web/api.py"
+    ],
+    "simbolos": [],
+    "indicadores": {
+     "exposicao": 0.79,
+     "complexidade": 0.71,
+     "testes": 0.0,
+     "conhecimento": 0.62,
+     "satd": 0.33,
+     "acoplamento": 0.82,
+     "impacto": 0.42
+    },
+    "nota": 54.8,
+    "quadrante": "Reduzir oportunisticamente",
+    "evidencias": [
+     "AUT:trac/test.py",
+     "CC:trac/test.py::EnvironmentStub.__init__",
+     "CC:trac/test.py::MockRequest",
+     "CHURN:trac/test.py",
+     "DEP:trac/test.py",
+     "IDADE:trac/test.py",
+     "SATD:trac/test.py:605",
+     "TESTE:trac/test.py"
+    ]
+   },
+   {
+    "arquivo": "trac/config.py",
+    "papel": "dependente",
+    "motivo": "importa wait_for_file_mtime_change de trac/util/compat.py",
+    "evidencias_motivo": [
+     "DEP:trac/util/compat.py"
+    ],
+    "simbolos": [],
+    "indicadores": {
+     "exposicao": 0.96,
+     "complexidade": 0.7,
+     "testes": 0.0,
+     "conhecimento": 0.71,
+     "satd": 0.0,
+     "acoplamento": 0.82,
+     "impacto": 0.35
+    },
+    "nota": 56.9,
+    "quadrante": "Reduzir oportunisticamente",
+    "evidencias": [
+     "AUT:trac/config.py",
+     "CC:trac/config.py::Configuration.parse_if_needed",
+     "CC:trac/config.py::Configuration.save",
+     "CC:trac/config.py::Section.iterate",
+     "CHURN:trac/config.py",
+     "DEP:trac/config.py",
+     "IDADE:trac/config.py",
+     "TESTE:trac/config.py"
+    ]
+   },
+   {
+    "arquivo": "trac/web/modpython_frontend.py",
+    "papel": "dependente",
+    "motivo": "importa dispatch_request de trac/web/main.py",
+    "evidencias_motivo": [
+     "DEP:trac/web/main.py"
+    ],
+    "simbolos": [],
+    "indicadores": {
+     "exposicao": 0.79,
+     "complexidade": 0.56,
+     "testes": 1.0,
+     "conhecimento": 0.69,
+     "satd": 0.0,
+     "acoplamento": 0.82,
+     "impacto": 0.56
+    },
+    "nota": 69.5,
+    "quadrante": "Forte candidato à ação",
+    "evidencias": [
+     "AUT:trac/web/modpython_frontend.py",
+     "CHURN:trac/web/modpython_frontend.py",
+     "COCH:trac/web/main.py<->trac/web/modpython_frontend.py",
+     "DEP:trac/web/modpython_frontend.py",
+     "IDADE:trac/web/modpython_frontend.py",
+     "TESTE:trac/web/modpython_frontend.py"
+    ]
+   },
+   {
+    "arquivo": "trac/web/fcgi_frontend.py",
+    "papel": "dependente",
+    "motivo": "importa dispatch_request de trac/web/main.py",
+    "evidencias_motivo": [
+     "DEP:trac/web/main.py"
+    ],
+    "simbolos": [],
+    "indicadores": {
+     "exposicao": 0.79,
+     "complexidade": 0.19,
+     "testes": 1.0,
+     "conhecimento": 0.69,
+     "satd": 0.0,
+     "acoplamento": 0.82,
+     "impacto": 0.47
+    },
+    "nota": 62.1,
+    "quadrante": "Forte candidato à ação",
+    "evidencias": [
+     "AUT:trac/web/fcgi_frontend.py",
+     "CHURN:trac/web/fcgi_frontend.py",
+     "COCH:trac/web/cgi_frontend.py<->trac/web/fcgi_frontend.py",
+     "DEP:trac/web/fcgi_frontend.py",
+     "IDADE:trac/web/fcgi_frontend.py",
+     "TESTE:trac/web/fcgi_frontend.py"
+    ]
+   },
+   {
+    "arquivo": "trac/web/cgi_frontend.py",
+    "papel": "dependente",
+    "motivo": "importa dispatch_request de trac/web/main.py",
+    "evidencias_motivo": [
+     "DEP:trac/web/main.py"
+    ],
+    "simbolos": [],
+    "indicadores": {
+     "exposicao": 0.54,
+     "complexidade": 0.39,
+     "testes": 1.0,
+     "conhecimento": 0.9,
+     "satd": 0.0,
+     "acoplamento": 0.96,
+     "impacto": 0.57
+    },
+    "nota": 64.4,
+    "quadrante": "Analisar contexto",
+    "evidencias": [
+     "AUT:trac/web/cgi_frontend.py",
+     "CHURN:trac/web/cgi_frontend.py",
+     "COCH:trac/web/cgi_frontend.py<->trac/web/main.py",
+     "COCH:trac/web/cgi_frontend.py<->trac/web/modpython_frontend.py",
+     "DEP:trac/web/cgi_frontend.py",
+     "IDADE:trac/web/cgi_frontend.py",
+     "TESTE:trac/web/cgi_frontend.py"
+    ]
+   }
+  ],
+  "descartados_pela_validacao": [],
+  "pedagio_total": 539.7,
+  "pesos": {
+   "exposicao": 0.25,
+   "complexidade": 0.2,
+   "testes": 0.2,
+   "conhecimento": 0.15,
+   "satd": 0.1,
+   "acoplamento": 0.1
+  }
+ },
+ "evidencias": {
+  "AUT:trac/web/api.py": {
+   "id": "AUT:trac/web/api.py",
+   "tipo": "conhecimento",
+   "arquivo": "trac/web/api.py",
+   "descricao": "1 autor(es) nos últimos 5 anos; rjollos fez 100% dos commits",
+   "valor": 1.0,
+   "fonte": "git log"
+  },
+  "CC:trac/web/api.py::Request._parse_arg_list": {
+   "id": "CC:trac/web/api.py::Request._parse_arg_list",
+   "tipo": "complexidade",
+   "arquivo": "trac/web/api.py",
+   "descricao": "Request._parse_arg_list (linhas 922-971, 50 linhas) tem complexidade ciclomática 13",
+   "valor": 13,
+   "fonte": "ast (McCabe)"
+  },
+  "CC:trac/web/api.py::Request.redirect": {
+   "id": "CC:trac/web/api.py::Request.redirect",
+   "tipo": "complexidade",
+   "arquivo": "trac/web/api.py",
+   "descricao": "Request.redirect (linhas 742-780, 39 linhas) tem complexidade ciclomática 10",
+   "valor": 10,
+   "fonte": "ast (McCabe)"
+  },
+  "CC:trac/web/api.py::Request.write": {
+   "id": "CC:trac/web/api.py::Request.write",
+   "tipo": "complexidade",
+   "arquivo": "trac/web/api.py",
+   "descricao": "Request.write (linhas 855-893, 39 linhas) tem complexidade ciclomática 10",
+   "valor": 10,
+   "fonte": "ast (McCabe)"
+  },
+  "CHURN:trac/web/api.py": {
+   "id": "CHURN:trac/web/api.py",
+   "tipo": "churn",
+   "arquivo": "trac/web/api.py",
+   "descricao": "9 commits nos últimos 3 anos (226 no total); mais alterado que 86% dos módulos",
+   "valor": 9,
+   "fonte": "git log"
+  },
+  "COCH:trac/web/api.py<->trac/web/main.py": {
+   "id": "COCH:trac/web/api.py<->trac/web/main.py",
+   "tipo": "acoplamento de mudança",
+   "arquivo": "trac/web/api.py",
+   "descricao": "trac/web/api.py e trac/web/main.py mudaram juntos em 65 commits",
+   "valor": 65,
+   "fonte": "git log (co-change)"
+  },
+  "DEP:trac/web/api.py": {
+   "id": "DEP:trac/web/api.py",
+   "tipo": "acoplamento estrutural",
+   "arquivo": "trac/web/api.py",
+   "descricao": "importado por 25 módulo(s) do sistema: trac/about.py, trac/admin/web_ui.py, trac/mimeview/api.py, trac/mimeview/pygments.py, trac/prefs/web_ui.py",
+   "valor": 25,
+   "fonte": "ast (imports)"
+  },
+  "IDADE:trac/web/api.py": {
+   "id": "IDADE:trac/web/api.py",
+   "tipo": "conhecimento",
+   "arquivo": "trac/web/api.py",
+   "descricao": "última alteração há 261 dias",
+   "valor": 261,
+   "fonte": "git log"
+  },
+  "SATD:trac/web/api.py:756": {
+   "id": "SATD:trac/web/api.py:756",
+   "tipo": "dívida autoadmitida",
+   "arquivo": "trac/web/api.py",
+   "descricao": "comentário TEMPORARY na linha 756: \"'Found' -- normal temporary redirect\"",
+   "valor": "TEMPORARY",
+   "fonte": "comentário no código"
+  },
+  "SATD:trac/web/api.py:765": {
+   "id": "SATD:trac/web/api.py:765",
+   "tipo": "dívida autoadmitida",
+   "arquivo": "trac/web/api.py",
+   "descricao": "comentário WORKAROUND na linha 765: \"Workaround #10382, IE6-IE9 bug when post and redirect with hash\"",
+   "valor": "WORKAROUND",
+   "fonte": "comentário no código"
+  },
+  "SATD:trac/web/api.py:939": {
+   "id": "SATD:trac/web/api.py:939",
+   "tipo": "dívida autoadmitida",
+   "arquivo": "trac/web/api.py",
+   "descricao": "comentário FOR NOW na linha 939: \"requests. We'll keep the pre 2.6 behaviour for now...\"",
+   "valor": "FOR NOW",
+   "fonte": "comentário no código"
+  },
+  "TESTE:trac/web/api.py": {
+   "id": "TESTE:trac/web/api.py",
+   "tipo": "testes",
+   "arquivo": "trac/web/api.py",
+   "descricao": "22 arquivo(s) de teste importam este módulo: trac/admin/tests/web_ui.py, trac/mimeview/tests/api.py, trac/notification/tests/prefs.py, trac/prefs/tests/web_ui.py",
+   "valor": 22,
+   "fonte": "ast (imports dos testes)"
+  },
+  "AUT:trac/util/compat.py": {
+   "id": "AUT:trac/util/compat.py",
+   "tipo": "conhecimento",
+   "arquivo": "trac/util/compat.py",
+   "descricao": "2 autor(es) nos últimos 5 anos; rjollos fez 88% dos commits",
+   "valor": 0.88,
+   "fonte": "git log"
+  },
+  "CHURN:trac/util/compat.py": {
+   "id": "CHURN:trac/util/compat.py",
+   "tipo": "churn",
+   "arquivo": "trac/util/compat.py",
+   "descricao": "9 commits nos últimos 3 anos (78 no total); mais alterado que 86% dos módulos",
+   "valor": 9,
+   "fonte": "git log"
+  },
+  "DEP:trac/util/compat.py": {
+   "id": "DEP:trac/util/compat.py",
+   "tipo": "acoplamento estrutural",
+   "arquivo": "trac/util/compat.py",
+   "descricao": "importado por 7 módulo(s) do sistema: trac/config.py, trac/db/mysql_backend.py, trac/db/postgres_backend.py, trac/env.py, trac/notification/mail.py",
+   "valor": 7,
+   "fonte": "ast (imports)"
+  },
+  "IDADE:trac/util/compat.py": {
+   "id": "IDADE:trac/util/compat.py",
+   "tipo": "conhecimento",
+   "arquivo": "trac/util/compat.py",
+   "descricao": "última alteração há 1 dias",
+   "valor": 1,
+   "fonte": "git log"
+  },
+  "TESTE:trac/util/compat.py": {
+   "id": "TESTE:trac/util/compat.py",
+   "tipo": "testes",
+   "arquivo": "trac/util/compat.py",
+   "descricao": "8 arquivo(s) de teste importam este módulo: trac/tests/config.py, trac/tests/env.py, trac/tests/functional/compat.py, trac/tests/functional/svntestenv.py",
+   "valor": 8,
+   "fonte": "ast (imports dos testes)"
+  },
+  "AUT:trac/web/main.py": {
+   "id": "AUT:trac/web/main.py",
+   "tipo": "conhecimento",
+   "arquivo": "trac/web/main.py",
+   "descricao": "2 autor(es) nos últimos 5 anos; rjollos fez 97% dos commits",
+   "valor": 0.97,
+   "fonte": "git log"
+  },
+  "CC:trac/web/main.py::RequestDispatcher.dispatch": {
+   "id": "CC:trac/web/main.py::RequestDispatcher.dispatch",
+   "tipo": "complexidade",
+   "arquivo": "trac/web/main.py",
+   "descricao": "RequestDispatcher.dispatch (linhas 193-302, 110 linhas) tem complexidade ciclomática 29",
+   "valor": 29,
+   "fonte": "ast (McCabe)"
+  },
+  "CC:trac/web/main.py::dispatch_request": {
+   "id": "CC:trac/web/main.py::dispatch_request",
+   "tipo": "complexidade",
+   "arquivo": "trac/web/main.py",
+   "descricao": "dispatch_request (linhas 478-639, 162 linhas) tem complexidade ciclomática 35",
+   "valor": 35,
+   "fonte": "ast (McCabe)"
+  },
+  "CC:trac/web/main.py::get_environments": {
+   "id": "CC:trac/web/main.py::get_environments",
+   "tipo": "complexidade",
+   "arquivo": "trac/web/main.py",
+   "descricao": "get_environments (linhas 867-898, 32 linhas) tem complexidade ciclomática 11",
+   "valor": 11,
+   "fonte": "ast (McCabe)"
+  },
+  "CC:trac/web/main.py::send_internal_error": {
+   "id": "CC:trac/web/main.py::send_internal_error",
+   "tipo": "complexidade",
+   "arquivo": "trac/web/main.py",
+   "descricao": "send_internal_error (linhas 690-801, 112 linhas) tem complexidade ciclomática 25",
+   "valor": 25,
+   "fonte": "ast (McCabe)"
+  },
+  "CHURN:trac/web/main.py": {
+   "id": "CHURN:trac/web/main.py",
+   "tipo": "churn",
+   "arquivo": "trac/web/main.py",
+   "descricao": "11 commits nos últimos 3 anos (384 no total); mais alterado que 96% dos módulos",
+   "valor": 11,
+   "fonte": "git log"
+  },
+  "DEP:trac/web/main.py": {
+   "id": "DEP:trac/web/main.py",
+   "tipo": "acoplamento estrutural",
+   "arquivo": "trac/web/main.py",
+   "descricao": "importado por 4 módulo(s) do sistema: trac/web/cgi_frontend.py, trac/web/fcgi_frontend.py, trac/web/modpython_frontend.py, trac/web/standalone.py",
+   "valor": 4,
+   "fonte": "ast (imports)"
+  },
+  "IDADE:trac/web/main.py": {
+   "id": "IDADE:trac/web/main.py",
+   "tipo": "conhecimento",
+   "arquivo": "trac/web/main.py",
+   "descricao": "última alteração há 261 dias",
+   "valor": 261,
+   "fonte": "git log"
+  },
+  "TESTE:trac/web/main.py": {
+   "id": "TESTE:trac/web/main.py",
+   "tipo": "testes",
+   "arquivo": "trac/web/main.py",
+   "descricao": "2 arquivo(s) de teste importam este módulo: trac/web/tests/api.py, trac/web/tests/main.py",
+   "valor": 2,
+   "fonte": "ast (imports dos testes)"
+  },
+  "AUT:trac/web/_fcgi.py": {
+   "id": "AUT:trac/web/_fcgi.py",
+   "tipo": "conhecimento",
+   "arquivo": "trac/web/_fcgi.py",
+   "descricao": "2 autor(es) nos últimos 5 anos; rjollos fez 71% dos commits",
+   "valor": 0.71,
+   "fonte": "git log"
+  },
+  "CC:trac/web/_fcgi.py::Connection.process_input": {
+   "id": "CC:trac/web/_fcgi.py::Connection.process_input",
+   "tipo": "complexidade",
+   "arquivo": "trac/web/_fcgi.py",
+   "descricao": "Connection.process_input (linhas 670-705, 36 linhas) tem complexidade ciclomática 12",
+   "valor": 12,
+   "fonte": "ast (McCabe)"
+  },
+  "CC:trac/web/_fcgi.py::Server._setupSocket": {
+   "id": "CC:trac/web/_fcgi.py::Server._setupSocket",
+   "tipo": "complexidade",
+   "arquivo": "trac/web/_fcgi.py",
+   "descricao": "Server._setupSocket (linhas 972-1022, 51 linhas) tem complexidade ciclomática 13",
+   "valor": 13,
+   "fonte": "ast (McCabe)"
+  },
+  "CC:trac/web/_fcgi.py::Server.run": {
+   "id": "CC:trac/web/_fcgi.py::Server.run",
+   "tipo": "complexidade",
+   "arquivo": "trac/web/_fcgi.py",
+   "descricao": "Server.run (linhas 1046-1097, 52 linhas) tem complexidade ciclomática 11",
+   "valor": 11,
+   "fonte": "ast (McCabe)"
+  },
+  "CC:trac/web/_fcgi.py::WSGIServer.handler": {
+   "id": "CC:trac/web/_fcgi.py::WSGIServer.handler",
+   "tipo": "complexidade",
+   "arquivo": "trac/web/_fcgi.py",
+   "descricao": "WSGIServer.handler (linhas 1161-1261, 101 linhas) tem complexidade ciclomática 30",
+   "valor": 30,
+   "fonte": "ast (McCabe)"
+  },
+  "CHURN:trac/web/_fcgi.py": {
+   "id": "CHURN:trac/web/_fcgi.py",
+   "tipo": "churn",
+   "arquivo": "trac/web/_fcgi.py",
+   "descricao": "4 commits nos últimos 3 anos (37 no total); mais alterado que 7% dos módulos",
+   "valor": 4,
+   "fonte": "git log"
+  },
+  "DEP:trac/web/_fcgi.py": {
+   "id": "DEP:trac/web/_fcgi.py",
+   "tipo": "acoplamento estrutural",
+   "arquivo": "trac/web/_fcgi.py",
+   "descricao": "importado por 1 módulo(s) do sistema: trac/web/fcgi_frontend.py",
+   "valor": 1,
+   "fonte": "ast (imports)"
+  },
+  "IDADE:trac/web/_fcgi.py": {
+   "id": "IDADE:trac/web/_fcgi.py",
+   "tipo": "conhecimento",
+   "arquivo": "trac/web/_fcgi.py",
+   "descricao": "última alteração há 122 dias",
+   "valor": 122,
+   "fonte": "git log"
+  },
+  "TAM:trac/web/_fcgi.py": {
+   "id": "TAM:trac/web/_fcgi.py",
+   "tipo": "tamanho",
+   "arquivo": "trac/web/_fcgi.py",
+   "descricao": "1018 linhas de código (sem comentários e linhas em branco)",
+   "valor": 1018,
+   "fonte": "contagem de linhas"
+  },
+  "TESTE:trac/web/_fcgi.py": {
+   "id": "TESTE:trac/web/_fcgi.py",
+   "tipo": "testes",
+   "arquivo": "trac/web/_fcgi.py",
+   "descricao": "nenhum arquivo de teste importa este módulo diretamente",
+   "valor": 0,
+   "fonte": "ast (imports dos testes)"
+  },
+  "AUT:trac/web/auth.py": {
+   "id": "AUT:trac/web/auth.py",
+   "tipo": "conhecimento",
+   "arquivo": "trac/web/auth.py",
+   "descricao": "2 autor(es) nos últimos 5 anos; rjollos fez 83% dos commits",
+   "valor": 0.83,
+   "fonte": "git log"
+  },
+  "CC:trac/web/auth.py::LoginModule._do_login": {
+   "id": "CC:trac/web/auth.py::LoginModule._do_login",
+   "tipo": "complexidade",
+   "arquivo": "trac/web/auth.py",
+   "descricao": "LoginModule._do_login (linhas 146-205, 60 linhas) tem complexidade ciclomática 12",
+   "valor": 12,
+   "fonte": "ast (McCabe)"
+  },
+  "CHURN:trac/web/auth.py": {
+   "id": "CHURN:trac/web/auth.py",
+   "tipo": "churn",
+   "arquivo": "trac/web/auth.py",
+   "descricao": "11 commits nos últimos 3 anos (133 no total); mais alterado que 96% dos módulos",
+   "valor": 11,
+   "fonte": "git log"
+  },
+  "COCH:trac/web/auth.py<->trac/web/main.py": {
+   "id": "COCH:trac/web/auth.py<->trac/web/main.py",
+   "tipo": "acoplamento de mudança",
+   "arquivo": "trac/web/auth.py",
+   "descricao": "trac/web/auth.py e trac/web/main.py mudaram juntos em 31 commits",
+   "valor": 31,
+   "fonte": "git log (co-change)"
+  },
+  "DEP:trac/web/auth.py": {
+   "id": "DEP:trac/web/auth.py",
+   "tipo": "acoplamento estrutural",
+   "arquivo": "trac/web/auth.py",
+   "descricao": "importado por 1 módulo(s) do sistema: trac/web/standalone.py",
+   "valor": 1,
+   "fonte": "ast (imports)"
+  },
+  "IDADE:trac/web/auth.py": {
+   "id": "IDADE:trac/web/auth.py",
+   "tipo": "conhecimento",
+   "arquivo": "trac/web/auth.py",
+   "descricao": "última alteração há 8 dias",
+   "valor": 8,
+   "fonte": "git log"
+  },
+  "SATD:trac/web/auth.py:316": {
+   "id": "SATD:trac/web/auth.py:316",
+   "tipo": "dívida autoadmitida",
+   "arquivo": "trac/web/auth.py",
+   "descricao": "comentário FIXME na linha 316: \"FIXME pass a logger\"",
+   "valor": "FIXME",
+   "fonte": "comentário no código"
+  },
+  "SATD:trac/web/auth.py:323": {
+   "id": "SATD:trac/web/auth.py:323",
+   "tipo": "dívida autoadmitida",
+   "arquivo": "trac/web/auth.py",
+   "descricao": "comentário FIXME na linha 323: \"FIXME use a logger\"",
+   "valor": "FIXME",
+   "fonte": "comentário no código"
+  },
+  "SATD:trac/web/auth.py:396": {
+   "id": "SATD:trac/web/auth.py:396",
+   "tipo": "dívida autoadmitida",
+   "arquivo": "trac/web/auth.py",
+   "descricao": "comentário FIXME na linha 396: \"FIXME pass a logger\"",
+   "valor": "FIXME",
+   "fonte": "comentário no código"
+  },
+  "SATD:trac/web/auth.py:406": {
+   "id": "SATD:trac/web/auth.py:406",
+   "tipo": "dívida autoadmitida",
+   "arquivo": "trac/web/auth.py",
+   "descricao": "comentário FIXME na linha 406: \"FIXME use a logger\"",
+   "valor": "FIXME",
+   "fonte": "comentário no código"
+  },
+  "TESTE:trac/web/auth.py": {
+   "id": "TESTE:trac/web/auth.py",
+   "tipo": "testes",
+   "arquivo": "trac/web/auth.py",
+   "descricao": "2 arquivo(s) de teste importam este módulo: trac/web/tests/auth.py, trac/web/tests/main.py",
+   "valor": 2,
+   "fonte": "ast (imports dos testes)"
+  },
+  "AUT:trac/web/standalone.py": {
+   "id": "AUT:trac/web/standalone.py",
+   "tipo": "conhecimento",
+   "arquivo": "trac/web/standalone.py",
+   "descricao": "2 autor(es) nos últimos 5 anos; rjollos fez 95% dos commits",
+   "valor": 0.95,
+   "fonte": "git log"
+  },
+  "CC:trac/web/standalone.py::main": {
+   "id": "CC:trac/web/standalone.py::main",
+   "tipo": "complexidade",
+   "arquivo": "trac/web/standalone.py",
+   "descricao": "main (linhas 304-385, 82 linhas) tem complexidade ciclomática 20",
+   "valor": 20,
+   "fonte": "ast (McCabe)"
+  },
+  "CC:trac/web/standalone.py::parse_args": {
+   "id": "CC:trac/web/standalone.py::parse_args",
+   "tipo": "complexidade",
+   "arquivo": "trac/web/standalone.py",
+   "descricao": "parse_args (linhas 120-301, 182 linhas) tem complexidade ciclomática 21",
+   "valor": 21,
+   "fonte": "ast (McCabe)"
+  },
+  "CHURN:trac/web/standalone.py": {
+   "id": "CHURN:trac/web/standalone.py",
+   "tipo": "churn",
+   "arquivo": "trac/web/standalone.py",
+   "descricao": "9 commits nos últimos 3 anos (121 no total); mais alterado que 86% dos módulos",
+   "valor": 9,
+   "fonte": "git log"
+  },
+  "DEP:trac/web/standalone.py": {
+   "id": "DEP:trac/web/standalone.py",
+   "tipo": "acoplamento estrutural",
+   "arquivo": "trac/web/standalone.py",
+   "descricao": "importado por 0 módulo(s) do sistema",
+   "valor": 0,
+   "fonte": "ast (imports)"
+  },
+  "IDADE:trac/web/standalone.py": {
+   "id": "IDADE:trac/web/standalone.py",
+   "tipo": "conhecimento",
+   "arquivo": "trac/web/standalone.py",
+   "descricao": "última alteração há 261 dias",
+   "valor": 261,
+   "fonte": "git log"
+  },
+  "SATD:trac/web/standalone.py:206": {
+   "id": "SATD:trac/web/standalone.py:206",
+   "tipo": "dívida autoadmitida",
+   "arquivo": "trac/web/standalone.py",
+   "descricao": "comentário XXX na linha 206: \"XXX call this url_base_path?\"",
+   "valor": "XXX",
+   "fonte": "comentário no código"
+  },
+  "TESTE:trac/web/standalone.py": {
+   "id": "TESTE:trac/web/standalone.py",
+   "tipo": "testes",
+   "arquivo": "trac/web/standalone.py",
+   "descricao": "nenhum arquivo de teste importa este módulo diretamente",
+   "valor": 0,
+   "fonte": "ast (imports dos testes)"
+  },
+  "AUT:trac/util/__init__.py": {
+   "id": "AUT:trac/util/__init__.py",
+   "tipo": "conhecimento",
+   "arquivo": "trac/util/__init__.py",
+   "descricao": "3 autor(es) nos últimos 5 anos; rjollos fez 91% dos commits",
+   "valor": 0.91,
+   "fonte": "git log"
+  },
+  "CC:trac/util/__init__.py::copytree": {
+   "id": "CC:trac/util/__init__.py::copytree",
+   "tipo": "complexidade",
+   "arquivo": "trac/util/__init__.py",
+   "descricao": "copytree (linhas 516-567, 52 linhas) tem complexidade ciclomática 16",
+   "valor": 16,
+   "fonte": "ast (McCabe)"
+  },
+  "CC:trac/util/__init__.py::get_pkginfo": {
+   "id": "CC:trac/util/__init__.py::get_pkginfo",
+   "tipo": "complexidade",
+   "arquivo": "trac/util/__init__.py",
+   "descricao": "get_pkginfo (linhas 816-901, 86 linhas) tem complexidade ciclomática 26",
+   "valor": 26,
+   "fonte": "ast (McCabe)"
+  },
+  "CC:trac/util/__init__.py::get_sources": {
+   "id": "CC:trac/util/__init__.py::get_sources",
+   "tipo": "complexidade",
+   "arquivo": "trac/util/__init__.py",
+   "descricao": "get_sources (linhas 791-813, 23 linhas) tem complexidade ciclomática 12",
+   "valor": 12,
+   "fonte": "ast (McCabe)"
+  },
+  "CC:trac/util/__init__.py::md5crypt": {
+   "id": "CC:trac/util/__init__.py::md5crypt",
+   "tipo": "complexidade",
+   "arquivo": "trac/util/__init__.py",
+   "descricao": "md5crypt (linhas 969-1044, 76 linhas) tem complexidade ciclomática 12",
+   "valor": 12,
+   "fonte": "ast (McCabe)"
+  },
+  "CC:trac/util/__init__.py::native_path": {
+   "id": "CC:trac/util/__init__.py::native_path",
+   "tipo": "complexidade",
+   "arquivo": "trac/util/__init__.py",
+   "descricao": "native_path (linhas 100-124, 25 linhas) tem complexidade ciclomática 12",
+   "valor": 12,
+   "fonte": "ast (McCabe)"
+  },
+  "CHURN:trac/util/__init__.py": {
+   "id": "CHURN:trac/util/__init__.py",
+   "tipo": "churn",
+   "arquivo": "trac/util/__init__.py",
+   "descricao": "9 commits nos últimos 3 anos (232 no total); mais alterado que 86% dos módulos",
+   "valor": 9,
+   "fonte": "git log"
+  },
+  "DEP:trac/util/__init__.py": {
+   "id": "DEP:trac/util/__init__.py",
+   "tipo": "acoplamento estrutural",
+   "arquivo": "trac/util/__init__.py",
+   "descricao": "importado por 62 módulo(s) do sistema: sample-plugins/workflow/CodeReview.py, sample-plugins/workflow/MilestoneOperation.py, trac/attachment.py, trac/config.py, trac/db/mysql_backend.py",
+   "valor": 62,
+   "fonte": "ast (imports)"
+  },
+  "IDADE:trac/util/__init__.py": {
+   "id": "IDADE:trac/util/__init__.py",
+   "tipo": "conhecimento",
+   "arquivo": "trac/util/__init__.py",
+   "descricao": "última alteração há 6 dias",
+   "valor": 6,
+   "fonte": "git log"
+  },
+  "SATD:trac/util/__init__.py:552": {
+   "id": "SATD:trac/util/__init__.py:552",
+   "tipo": "dívida autoadmitida",
+   "arquivo": "trac/util/__init__.py",
+   "descricao": "comentário XXX na linha 552: \"XXX What about devices, sockets etc.?\"",
+   "valor": "XXX",
+   "fonte": "comentário no código"
+  },
+  "TAM:trac/util/__init__.py": {
+   "id": "TAM:trac/util/__init__.py",
+   "tipo": "tamanho",
+   "arquivo": "trac/util/__init__.py",
+   "descricao": "1137 linhas de código (sem comentários e linhas em branco)",
+   "valor": 1137,
+   "fonte": "contagem de linhas"
+  },
+  "TESTE:trac/util/__init__.py": {
+   "id": "TESTE:trac/util/__init__.py",
+   "tipo": "testes",
+   "arquivo": "trac/util/__init__.py",
+   "descricao": "21 arquivo(s) de teste importam este módulo: trac/admin/tests/web_ui.py, trac/mimeview/tests/pygments.py, trac/prefs/tests/web_ui.py, trac/tests/config.py",
+   "valor": 21,
+   "fonte": "ast (imports dos testes)"
+  },
+  "AUT:trac/util/translation.py": {
+   "id": "AUT:trac/util/translation.py",
+   "tipo": "conhecimento",
+   "arquivo": "trac/util/translation.py",
+   "descricao": "2 autor(es) nos últimos 5 anos; rjollos fez 94% dos commits",
+   "valor": 0.94,
+   "fonte": "git log"
+  },
+  "CHURN:trac/util/translation.py": {
+   "id": "CHURN:trac/util/translation.py",
+   "tipo": "churn",
+   "arquivo": "trac/util/translation.py",
+   "descricao": "8 commits nos últimos 3 anos (95 no total); mais alterado que 79% dos módulos",
+   "valor": 8,
+   "fonte": "git log"
+  },
+  "DEP:trac/util/translation.py": {
+   "id": "DEP:trac/util/translation.py",
+   "tipo": "acoplamento estrutural",
+   "arquivo": "trac/util/translation.py",
+   "descricao": "importado por 71 módulo(s) do sistema: sample-plugins/HelloWorld.py, sample-plugins/workflow/DeleteTicket.py, sample-plugins/workflow/MilestoneOperation.py, trac/about.py, trac/admin/api.py",
+   "valor": 71,
+   "fonte": "ast (imports)"
+  },
+  "IDADE:trac/util/translation.py": {
+   "id": "IDADE:trac/util/translation.py",
+   "tipo": "conhecimento",
+   "arquivo": "trac/util/translation.py",
+   "descricao": "última alteração há 261 dias",
+   "valor": 261,
+   "fonte": "git log"
+  },
+  "SATD:trac/util/translation.py:181": {
+   "id": "SATD:trac/util/translation.py:181",
+   "tipo": "dívida autoadmitida",
+   "arquivo": "trac/util/translation.py",
+   "descricao": "comentário FIXME na linha 181: \"FIXME: The following always returns True: either a translation is\"",
+   "valor": "FIXME",
+   "fonte": "comentário no código"
+  },
+  "SATD:trac/util/translation.py:449": {
+   "id": "SATD:trac/util/translation.py:449",
+   "tipo": "dívida autoadmitida",
+   "arquivo": "trac/util/translation.py",
+   "descricao": "comentário TODO na linha 449: \"TODO (1.3.2) do the same for pluralize (ngettext/dngettext_noop)\"",
+   "valor": "TODO",
+   "fonte": "comentário no código"
+  },
+  "TESTE:trac/util/translation.py": {
+   "id": "TESTE:trac/util/translation.py",
+   "tipo": "testes",
+   "arquivo": "trac/util/translation.py",
+   "descricao": "8 arquivo(s) de teste importam este módulo: trac/admin/tests/console.py, trac/admin/tests/functional.py, trac/db/tests/sqlite_test.py, trac/prefs/tests/functional.py",
+   "valor": 8,
+   "fonte": "ast (imports dos testes)"
+  },
+  "AUT:trac/util/datefmt.py": {
+   "id": "AUT:trac/util/datefmt.py",
+   "tipo": "conhecimento",
+   "arquivo": "trac/util/datefmt.py",
+   "descricao": "1 autor(es) nos últimos 5 anos; rjollos fez 100% dos commits",
+   "valor": 1.0,
+   "fonte": "git log"
+  },
+  "CC:trac/util/datefmt.py::LocalTimezone._tzinfo": {
+   "id": "CC:trac/util/datefmt.py::LocalTimezone._tzinfo",
+   "tipo": "complexidade",
+   "arquivo": "trac/util/datefmt.py",
+   "descricao": "LocalTimezone._tzinfo (linhas 1009-1061, 53 linhas) tem complexidade ciclomática 20",
+   "valor": 20,
+   "fonte": "ast (McCabe)"
+  },
+  "CC:trac/util/datefmt.py::_format_datetime": {
+   "id": "CC:trac/util/datefmt.py::_format_datetime",
+   "tipo": "complexidade",
+   "arquivo": "trac/util/datefmt.py",
+   "descricao": "_format_datetime (linhas 271-303, 33 linhas) tem complexidade ciclomática 16",
+   "valor": 16,
+   "fonte": "ast (McCabe)"
+  },
+  "CC:trac/util/datefmt.py::_i18n_parse_date_0": {
+   "id": "CC:trac/util/datefmt.py::_i18n_parse_date_0",
+   "tipo": "complexidade",
+   "arquivo": "trac/util/datefmt.py",
+   "descricao": "_i18n_parse_date_0 (linhas 756-807, 52 linhas) tem complexidade ciclomática 23",
+   "valor": 23,
+   "fonte": "ast (McCabe)"
+  },
+  "CC:trac/util/datefmt.py::_i18n_parse_date_pattern": {
+   "id": "CC:trac/util/datefmt.py::_i18n_parse_date_pattern",
+   "tipo": "complexidade",
+   "arquivo": "trac/util/datefmt.py",
+   "descricao": "_i18n_parse_date_pattern (linhas 653-724, 72 linhas) tem complexidade ciclomática 21",
+   "valor": 21,
+   "fonte": "ast (McCabe)"
+  },
+  "CC:trac/util/datefmt.py::_parse_relative_time": {
+   "id": "CC:trac/util/datefmt.py::_parse_relative_time",
+   "tipo": "complexidade",
+   "arquivo": "trac/util/datefmt.py",
+   "descricao": "_parse_relative_time (linhas 844-897, 54 linhas) tem complexidade ciclomática 22",
+   "valor": 22,
+   "fonte": "ast (McCabe)"
+  },
+  "CHURN:trac/util/datefmt.py": {
+   "id": "CHURN:trac/util/datefmt.py",
+   "tipo": "churn",
+   "arquivo": "trac/util/datefmt.py",
+   "descricao": "9 commits nos últimos 3 anos (142 no total); mais alterado que 86% dos módulos",
+   "valor": 9,
+   "fonte": "git log"
+  },
+  "DEP:trac/util/datefmt.py": {
+   "id": "DEP:trac/util/datefmt.py",
+   "tipo": "acoplamento estrutural",
+   "arquivo": "trac/util/datefmt.py",
+   "descricao": "importado por 44 módulo(s) do sistema: sample-plugins/Timestamp.py, trac/admin/web_ui.py, trac/attachment.py, trac/db/pool.py, trac/env.py",
+   "valor": 44,
+   "fonte": "ast (imports)"
+  },
+  "IDADE:trac/util/datefmt.py": {
+   "id": "IDADE:trac/util/datefmt.py",
+   "tipo": "conhecimento",
+   "arquivo": "trac/util/datefmt.py",
+   "descricao": "última alteração há 261 dias",
+   "valor": 261,
+   "fonte": "git log"
+  },
+  "SATD:trac/util/datefmt.py:168": {
+   "id": "SATD:trac/util/datefmt.py:168",
+   "tipo": "dívida autoadmitida",
+   "arquivo": "trac/util/datefmt.py",
+   "descricao": "comentário WORK AROUND na linha 168: \"Work around negative fractional times bug in Python 2.4\"",
+   "valor": "WORK AROUND",
+   "fonte": "comentário no código"
+  },
+  "TAM:trac/util/datefmt.py": {
+   "id": "TAM:trac/util/datefmt.py",
+   "tipo": "tamanho",
+   "arquivo": "trac/util/datefmt.py",
+   "descricao": "1001 linhas de código (sem comentários e linhas em branco)",
+   "valor": 1001,
+   "fonte": "contagem de linhas"
+  },
+  "TESTE:trac/util/datefmt.py": {
+   "id": "TESTE:trac/util/datefmt.py",
+   "tipo": "testes",
+   "arquivo": "trac/util/datefmt.py",
+   "descricao": "39 arquivo(s) de teste importam este módulo: trac/admin/tests/console.py, trac/admin/tests/functional.py, trac/notification/tests/mail.py, trac/notification/tests/model.py",
+   "valor": 39,
+   "fonte": "ast (imports dos testes)"
+  },
+  "AUT:trac/test.py": {
+   "id": "AUT:trac/test.py",
+   "tipo": "conhecimento",
+   "arquivo": "trac/test.py",
+   "descricao": "2 autor(es) nos últimos 5 anos; rjollos fez 89% dos commits",
+   "valor": 0.89,
+   "fonte": "git log"
+  },
+  "CC:trac/test.py::EnvironmentStub.__init__": {
+   "id": "CC:trac/test.py::EnvironmentStub.__init__",
+   "tipo": "complexidade",
+   "arquivo": "trac/test.py",
+   "descricao": "EnvironmentStub.__init__ (linhas 318-390, 73 linhas) tem complexidade ciclomática 14",
+   "valor": 14,
+   "fonte": "ast (McCabe)"
+  },
+  "CC:trac/test.py::MockRequest": {
+   "id": "CC:trac/test.py::MockRequest",
+   "tipo": "complexidade",
+   "arquivo": "trac/test.py",
+   "descricao": "MockRequest (linhas 149-246, 98 linhas) tem complexidade ciclomática 13",
+   "valor": 13,
+   "fonte": "ast (McCabe)"
+  },
+  "CHURN:trac/test.py": {
+   "id": "CHURN:trac/test.py",
+   "tipo": "churn",
+   "arquivo": "trac/test.py",
+   "descricao": "8 commits nos últimos 3 anos (266 no total); mais alterado que 79% dos módulos",
+   "valor": 8,
+   "fonte": "git log"
+  },
+  "DEP:trac/test.py": {
+   "id": "DEP:trac/test.py",
+   "tipo": "acoplamento estrutural",
+   "arquivo": "trac/test.py",
+   "descricao": "importado por 1 módulo(s) do sistema: trac/wiki/test.py",
+   "valor": 1,
+   "fonte": "ast (imports)"
+  },
+  "IDADE:trac/test.py": {
+   "id": "IDADE:trac/test.py",
+   "tipo": "conhecimento",
+   "arquivo": "trac/test.py",
+   "descricao": "última alteração há 0 dias",
+   "valor": 0,
+   "fonte": "git log"
+  },
+  "SATD:trac/test.py:605": {
+   "id": "SATD:trac/test.py:605",
+   "tipo": "dívida autoadmitida",
+   "arquivo": "trac/test.py",
+   "descricao": "comentário FIXME na linha 605: \"FIXME: this is a bit inelegant\"",
+   "valor": "FIXME",
+   "fonte": "comentário no código"
+  },
+  "TESTE:trac/test.py": {
+   "id": "TESTE:trac/test.py",
+   "tipo": "testes",
+   "arquivo": "trac/test.py",
+   "descricao": "81 arquivo(s) de teste importam este módulo: trac/admin/tests/console.py, trac/admin/tests/web_ui.py, trac/db/tests/api.py, trac/db/tests/mysql_test.py",
+   "valor": 81,
+   "fonte": "ast (imports dos testes)"
+  },
+  "AUT:trac/config.py": {
+   "id": "AUT:trac/config.py",
+   "tipo": "conhecimento",
+   "arquivo": "trac/config.py",
+   "descricao": "2 autor(es) nos últimos 5 anos; rjollos fez 94% dos commits",
+   "valor": 0.94,
+   "fonte": "git log"
+  },
+  "CC:trac/config.py::Configuration.parse_if_needed": {
+   "id": "CC:trac/config.py::Configuration.parse_if_needed",
+   "tipo": "complexidade",
+   "arquivo": "trac/config.py",
+   "descricao": "Configuration.parse_if_needed (linhas 348-374, 27 linhas) tem complexidade ciclomática 10",
+   "valor": 10,
+   "fonte": "ast (McCabe)"
+  },
+  "CC:trac/config.py::Configuration.save": {
+   "id": "CC:trac/config.py::Configuration.save",
+   "tipo": "complexidade",
+   "arquivo": "trac/config.py",
+   "descricao": "Configuration.save (linhas 303-346, 44 linhas) tem complexidade ciclomática 13",
+   "valor": 13,
+   "fonte": "ast (McCabe)"
+  },
+  "CC:trac/config.py::Section.iterate": {
+   "id": "CC:trac/config.py::Section.iterate",
+   "tipo": "complexidade",
+   "arquivo": "trac/config.py",
+   "descricao": "Section.iterate (linhas 455-475, 21 linhas) tem complexidade ciclomática 10",
+   "valor": 10,
+   "fonte": "ast (McCabe)"
+  },
+  "CHURN:trac/config.py": {
+   "id": "CHURN:trac/config.py",
+   "tipo": "churn",
+   "arquivo": "trac/config.py",
+   "descricao": "11 commits nos últimos 3 anos (170 no total); mais alterado que 96% dos módulos",
+   "valor": 11,
+   "fonte": "git log"
+  },
+  "DEP:trac/config.py": {
+   "id": "DEP:trac/config.py",
+   "tipo": "acoplamento estrutural",
+   "arquivo": "trac/config.py",
+   "descricao": "importado por 45 módulo(s) do sistema: sample-plugins/milestone_to_version.py, sample-plugins/permissions/public_wiki_policy.py, trac/about.py, trac/admin/console.py, trac/attachment.py",
+   "valor": 45,
+   "fonte": "ast (imports)"
+  },
+  "IDADE:trac/config.py": {
+   "id": "IDADE:trac/config.py",
+   "tipo": "conhecimento",
+   "arquivo": "trac/config.py",
+   "descricao": "última alteração há 261 dias",
+   "valor": 261,
+   "fonte": "git log"
+  },
+  "TESTE:trac/config.py": {
+   "id": "TESTE:trac/config.py",
+   "tipo": "testes",
+   "arquivo": "trac/config.py",
+   "descricao": "13 arquivo(s) de teste importam este módulo: trac/db/tests/api.py, trac/db/tests/sqlite_test.py, trac/tests/config.py, trac/tests/env.py",
+   "valor": 13,
+   "fonte": "ast (imports dos testes)"
+  },
+  "AUT:trac/web/modpython_frontend.py": {
+   "id": "AUT:trac/web/modpython_frontend.py",
+   "tipo": "conhecimento",
+   "arquivo": "trac/web/modpython_frontend.py",
+   "descricao": "2 autor(es) nos últimos 5 anos; rjollos fez 93% dos commits",
+   "valor": 0.93,
+   "fonte": "git log"
+  },
+  "CHURN:trac/web/modpython_frontend.py": {
+   "id": "CHURN:trac/web/modpython_frontend.py",
+   "tipo": "churn",
+   "arquivo": "trac/web/modpython_frontend.py",
+   "descricao": "8 commits nos últimos 3 anos (77 no total); mais alterado que 79% dos módulos",
+   "valor": 8,
+   "fonte": "git log"
+  },
+  "COCH:trac/web/main.py<->trac/web/modpython_frontend.py": {
+   "id": "COCH:trac/web/main.py<->trac/web/modpython_frontend.py",
+   "tipo": "acoplamento de mudança",
+   "arquivo": "trac/web/modpython_frontend.py",
+   "descricao": "trac/web/main.py e trac/web/modpython_frontend.py mudaram juntos em 16 commits",
+   "valor": 16,
+   "fonte": "git log (co-change)"
+  },
+  "DEP:trac/web/modpython_frontend.py": {
+   "id": "DEP:trac/web/modpython_frontend.py",
+   "tipo": "acoplamento estrutural",
+   "arquivo": "trac/web/modpython_frontend.py",
+   "descricao": "importado por 0 módulo(s) do sistema",
+   "valor": 0,
+   "fonte": "ast (imports)"
+  },
+  "IDADE:trac/web/modpython_frontend.py": {
+   "id": "IDADE:trac/web/modpython_frontend.py",
+   "tipo": "conhecimento",
+   "arquivo": "trac/web/modpython_frontend.py",
+   "descricao": "última alteração há 261 dias",
+   "valor": 261,
+   "fonte": "git log"
+  },
+  "TESTE:trac/web/modpython_frontend.py": {
+   "id": "TESTE:trac/web/modpython_frontend.py",
+   "tipo": "testes",
+   "arquivo": "trac/web/modpython_frontend.py",
+   "descricao": "nenhum arquivo de teste importa este módulo diretamente",
+   "valor": 0,
+   "fonte": "ast (imports dos testes)"
+  },
+  "AUT:trac/web/fcgi_frontend.py": {
+   "id": "AUT:trac/web/fcgi_frontend.py",
+   "tipo": "conhecimento",
+   "arquivo": "trac/web/fcgi_frontend.py",
+   "descricao": "2 autor(es) nos últimos 5 anos; rjollos fez 93% dos commits",
+   "valor": 0.93,
+   "fonte": "git log"
+  },
+  "CHURN:trac/web/fcgi_frontend.py": {
+   "id": "CHURN:trac/web/fcgi_frontend.py",
+   "tipo": "churn",
+   "arquivo": "trac/web/fcgi_frontend.py",
+   "descricao": "8 commits nos últimos 3 anos (36 no total); mais alterado que 79% dos módulos",
+   "valor": 8,
+   "fonte": "git log"
+  },
+  "COCH:trac/web/cgi_frontend.py<->trac/web/fcgi_frontend.py": {
+   "id": "COCH:trac/web/cgi_frontend.py<->trac/web/fcgi_frontend.py",
+   "tipo": "acoplamento de mudança",
+   "arquivo": "trac/web/fcgi_frontend.py",
+   "descricao": "trac/web/cgi_frontend.py e trac/web/fcgi_frontend.py mudaram juntos em 8 commits",
+   "valor": 8,
+   "fonte": "git log (co-change)"
+  },
+  "DEP:trac/web/fcgi_frontend.py": {
+   "id": "DEP:trac/web/fcgi_frontend.py",
+   "tipo": "acoplamento estrutural",
+   "arquivo": "trac/web/fcgi_frontend.py",
+   "descricao": "importado por 1 módulo(s) do sistema: trac/web/standalone.py",
+   "valor": 1,
+   "fonte": "ast (imports)"
+  },
+  "IDADE:trac/web/fcgi_frontend.py": {
+   "id": "IDADE:trac/web/fcgi_frontend.py",
+   "tipo": "conhecimento",
+   "arquivo": "trac/web/fcgi_frontend.py",
+   "descricao": "última alteração há 261 dias",
+   "valor": 261,
+   "fonte": "git log"
+  },
+  "TESTE:trac/web/fcgi_frontend.py": {
+   "id": "TESTE:trac/web/fcgi_frontend.py",
+   "tipo": "testes",
+   "arquivo": "trac/web/fcgi_frontend.py",
+   "descricao": "nenhum arquivo de teste importa este módulo diretamente",
+   "valor": 0,
+   "fonte": "ast (imports dos testes)"
+  },
+  "AUT:trac/web/cgi_frontend.py": {
+   "id": "AUT:trac/web/cgi_frontend.py",
+   "tipo": "conhecimento",
+   "arquivo": "trac/web/cgi_frontend.py",
+   "descricao": "1 autor(es) nos últimos 5 anos; rjollos fez 100% dos commits",
+   "valor": 1.0,
+   "fonte": "git log"
+  },
+  "CHURN:trac/web/cgi_frontend.py": {
+   "id": "CHURN:trac/web/cgi_frontend.py",
+   "tipo": "churn",
+   "arquivo": "trac/web/cgi_frontend.py",
+   "descricao": "6 commits nos últimos 3 anos (34 no total); mais alterado que 54% dos módulos",
+   "valor": 6,
+   "fonte": "git log"
+  },
+  "COCH:trac/web/cgi_frontend.py<->trac/web/main.py": {
+   "id": "COCH:trac/web/cgi_frontend.py<->trac/web/main.py",
+   "tipo": "acoplamento de mudança",
+   "arquivo": "trac/web/cgi_frontend.py",
+   "descricao": "trac/web/cgi_frontend.py e trac/web/main.py mudaram juntos em 7 commits",
+   "valor": 7,
+   "fonte": "git log (co-change)"
+  },
+  "COCH:trac/web/cgi_frontend.py<->trac/web/modpython_frontend.py": {
+   "id": "COCH:trac/web/cgi_frontend.py<->trac/web/modpython_frontend.py",
+   "tipo": "acoplamento de mudança",
+   "arquivo": "trac/web/cgi_frontend.py",
+   "descricao": "trac/web/cgi_frontend.py e trac/web/modpython_frontend.py mudaram juntos em 9 commits",
+   "valor": 9,
+   "fonte": "git log (co-change)"
+  },
+  "DEP:trac/web/cgi_frontend.py": {
+   "id": "DEP:trac/web/cgi_frontend.py",
+   "tipo": "acoplamento estrutural",
+   "arquivo": "trac/web/cgi_frontend.py",
+   "descricao": "importado por 0 módulo(s) do sistema",
+   "valor": 0,
+   "fonte": "ast (imports)"
+  },
+  "IDADE:trac/web/cgi_frontend.py": {
+   "id": "IDADE:trac/web/cgi_frontend.py",
+   "tipo": "conhecimento",
+   "arquivo": "trac/web/cgi_frontend.py",
+   "descricao": "última alteração há 261 dias",
+   "valor": 261,
+   "fonte": "git log"
+  },
+  "TESTE:trac/web/cgi_frontend.py": {
+   "id": "TESTE:trac/web/cgi_frontend.py",
+   "tipo": "testes",
+   "arquivo": "trac/web/cgi_frontend.py",
+   "descricao": "nenhum arquivo de teste importa este módulo diretamente",
+   "valor": 0,
+   "fonte": "ast (imports dos testes)"
+  }
+ },
+ "satd_idade": {
+  "SATD:trac/web/api.py:756": {
+   "dias": 6141,
+   "autor": "cmlenz",
+   "commit": "86dc6c241d29cda8217781612db8dda9b5ac860d"
+  },
+  "SATD:trac/web/api.py:765": {
+   "dias": 3424,
+   "autor": "jomae",
+   "commit": "887ed551cabc74768fb55f33ebd6b7fadd3bfe8d"
+  },
+  "SATD:trac/web/api.py:939": {
+   "dias": 5109,
+   "autor": "jonas",
+   "commit": "c7a504a16b1551ce22f23544998a4ff68a4e203a"
+  },
+  "SATD:trac/web/auth.py:316": {
+   "dias": 4322,
+   "autor": "cboos",
+   "commit": "203564e29fc721bd9e48e263f3cace5a7557ef79"
+  },
+  "SATD:trac/web/auth.py:323": {
+   "dias": 4322,
+   "autor": "cboos",
+   "commit": "203564e29fc721bd9e48e263f3cace5a7557ef79"
+  },
+  "SATD:trac/web/auth.py:396": {
+   "dias": 4322,
+   "autor": "cboos",
+   "commit": "203564e29fc721bd9e48e263f3cace5a7557ef79"
+  },
+  "SATD:trac/web/auth.py:406": {
+   "dias": 4322,
+   "autor": "cboos",
+   "commit": "203564e29fc721bd9e48e263f3cace5a7557ef79"
+  },
+  "SATD:trac/web/standalone.py:206": {
+   "dias": 2322,
+   "autor": "rjollos",
+   "commit": "4d0afa3872a1ce288c7019cd802ee02d01cf743d"
+  },
+  "SATD:trac/util/__init__.py:552": {
+   "dias": 5159,
+   "autor": "rblank",
+   "commit": "d07af184b50d11197cbea954c4f336fab43aabf9"
+  },
+  "SATD:trac/util/translation.py:181": {
+   "dias": 4383,
+   "autor": "rblank",
+   "commit": "c9b21f375a78f0d894fe6436d774481ea4ea9096"
+  },
+  "SATD:trac/util/translation.py:449": {
+   "dias": 2156,
+   "autor": "cboos",
+   "commit": "5e7b7d6ba04b0610d7a72f100189a3f994e389ca"
+  },
+  "SATD:trac/util/datefmt.py:168": {
+   "dias": 4583,
+   "autor": "rblank",
+   "commit": "3b2a4d19ae0fc85f74729c5a3a580fb07cfa7fa3"
+  },
+  "SATD:trac/test.py:605": {
+   "dias": 2922,
+   "autor": "rjollos",
+   "commit": "da72a99b9c99b13b67975b8029bdc64aaf8c3edd"
+  }
+ },
+ "diagnostico": {
+  "leitura_geral": "O custo real está em trac/web/api.py. O parsing de argumentos e uploads é uma subclasse de cgi.FieldStorage (_FieldStorage), e o resto do sistema consome a interface desses objetos (.filename, .file, .value, .list). Trocar o cgi exige reproduzir essas semânticas, incluindo o workaround pré-2.6 de QUERY_STRING em POST e o fallback para boundary inválido. cgi.parse_header aparece duplicado em api.py e main.py, e as duas trocas precisam ter o mesmo comportamento por causa da checagem de CSRF. A parte do crypt já foi adiantada: compat.py tenta passlib antes e expõe verify_hash. Sobram o fallback silencioso que some no 3.13 e possíveis importadores antigos de 'crypt'. O conhecimento está concentrado em rjollos, autor de quase todos os commits recentes.",
+  "itens": [
+   {
+    "titulo": "Parsing de requisição acoplado à herança de cgi.FieldStorage",
+    "arquivo": "trac/web/api.py",
+    "tipo": "Arquitetura",
+    "condicao": "O parsing de form/multipart é uma subclasse de cgi.FieldStorage, com overrides (read_multi, make_file) e um workaround de comportamento pré-Python 2.6. _RequestArgs e os consumidores de upload dependem por duck typing da forma dos objetos do FieldStorage (.filename, .file).",
+    "frase_juros": "Isso é uma dívida porque, quando precisamos remover o módulo cgi, somos obrigados a gastar esforço adicional reimplementando e validando semânticas implícitas do FieldStorage: blank values, decodificação estrita, fallback de boundary inválido, QUERY_STRING ignorada em POST, arquivos temporários binários e o formato dos objetos de upload.",
+    "evidencias": [
+     "CC:trac/web/api.py::Request._parse_arg_list",
+     "SATD:trac/web/api.py:939",
+     "DEP:trac/web/api.py",
+     "AUT:trac/web/api.py",
+     "CHURN:trac/web/api.py"
+    ],
+    "citacoes": [
+     {
+      "arquivo": "trac/web/api.py",
+      "linha": 272,
+      "texto": "            cgi.FieldStorage.read_multi(self, *args, **kwargs)"
+     },
+     {
+      "arquivo": "trac/web/api.py",
+      "linha": 939,
+      "texto": "        # requests. We'll keep the pre 2.6 behaviour for now..."
+     },
+     {
+      "arquivo": "trac/web/api.py",
+      "linha": 943,
+      "texto": "            fs = _FieldStorage(fp, environ=self.environ,"
+     }
+    ],
+    "filtro": {
+     "condicao_tecnica_concreta": true,
+     "torna_mudanca_mais_cara_ou_arriscada": true,
+     "existe_alternativa_melhor": true,
+     "pensar_como_divida_ajuda_a_decidir": true
+    },
+    "juros_nesta_mudanca": "alto",
+    "estrategia": "Reduzir",
+    "momento": "refatoração preparatória (antes da mudança)",
+    "acao_recomendada": "Antes de trocar a implementação, isolar o parsing atrás de uma função interna que devolva a lista de (nome, valor/upload) e definir um objeto de upload mínimo com filename e file. Fixar o comportamento atual com testes de caracterização. Depois trocar o miolo pelo parser de email.message/multipart (ou pela cópia de cgi recomendada no PEP 594) sem mudar a interface.",
+    "como_verificar": "Rodar trac/web/tests/api.py e os testes de anexos antes e depois da troca. Conferir com grep se algum código fora de api.py acessa atributos de FieldStorage além de filename/file/value.",
+    "confianca": "alta"
+   },
+   {
+    "titulo": "cgi.parse_header duplicado entre api.py e main.py",
+    "arquivo": "trac/web/main.py",
+    "tipo": "Implementação",
+    "condicao": "A análise do Content-Type é feita com cgi.parse_header em dois lugares: no parsing de argumentos (api.py) e na validação do form token CSRF (main.py). Os dois arquivos mudam juntos com frequência.",
+    "frase_juros": "Isso é uma dívida porque, quando precisamos trocar cgi.parse_header, somos obrigados a gastar esforço adicional para alterar e manter consistentes dois pontos cuja divergência quebraria a proteção CSRF ou o parsing de formulários.",
+    "evidencias": [
+     "COCH:trac/web/api.py<->trac/web/main.py",
+     "CHURN:trac/web/main.py"
+    ],
+    "citacoes": [
+     {
+      "arquivo": "trac/web/main.py",
+      "linha": 235,
+      "texto": "                    ctype, options = cgi.parse_header(ctype)"
+     },
+     {
+      "arquivo": "trac/web/api.py",
+      "linha": 932,
+      "texto": "            ctype, options = cgi.parse_header(ctype)"
+     }
+    ],
+    "filtro": {
+     "condicao_tecnica_concreta": true,
+     "torna_mudanca_mais_cara_ou_arriscada": true,
+     "existe_alternativa_melhor": true,
+     "pensar_como_divida_ajuda_a_decidir": true
+    },
+    "juros_nesta_mudanca": "médio",
+    "estrategia": "Eliminar",
+    "momento": "oportunística (durante a mudança)",
+    "acao_recomendada": "Criar um único helper de parse de header (por exemplo em trac/web/api.py ou trac/util, baseado em email.message.Message) e usá-lo nos dois lugares, removendo 'import cgi' de main.py.",
+    "como_verificar": "Comparar o helper com cgi.parse_header para valores com charset, aspas e maiúsculas. Rodar trac/web/tests/main.py, que cobre o caminho de form token.",
+    "confianca": "alta"
+   },
+   {
+    "titulo": "Fallback silencioso para crypt e dependência opcional de passlib",
+    "arquivo": "trac/util/compat.py",
+    "tipo": "Implantação",
+    "condicao": "Sem passlib, compat.py cai para o módulo crypt. Quando crypt não existe (Windows hoje, todas as plataformas no 3.13), verify_hash vira None e hashes crypt são ignorados com apenas um aviso em stderr. A mensagem de auth.py ainda cita o módulo 'crypt'.",
+    "frase_juros": "Isso é uma dívida porque, quando precisamos remover o crypt, somos obrigados a gastar esforço adicional decidindo e testando o comportamento sem passlib, que hoje degrada sem erro claro e depende de configuração do ambiente de implantação.",
+    "evidencias": [
+     "DEP:trac/util/compat.py",
+     "IDADE:trac/util/compat.py",
+     "AUT:trac/util/compat.py"
+    ],
+    "citacoes": [
+     {
+      "arquivo": "trac/util/compat.py",
+      "linha": 28,
+      "texto": "        from crypt import crypt"
+     },
+     {
+      "arquivo": "trac/util/compat.py",
+      "linha": 30,
+      "texto": "        verify_hash = None"
+     },
+     {
+      "arquivo": "trac/web/auth.py",
+      "linha": 336,
+      "texto": "                if h.startswith(('$apr1$', '{SHA}')) or self.verify:"
+     }
+    ],
+    "filtro": {
+     "condicao_tecnica_concreta": true,
+     "torna_mudanca_mais_cara_ou_arriscada": true,
+     "existe_alternativa_melhor": true,
+     "pensar_como_divida_ajuda_a_decidir": true
+    },
+    "juros_nesta_mudanca": "médio",
+    "estrategia": "Mitigar",
+    "momento": "oportunística (durante a mudança)",
+    "acao_recomendada": "Importar crypt apenas em Python < 3.13, ou abandoná-lo de vez. Documentar passlib como extra opcional (setup/extras) para htpasswd com hashes crypt. Atualizar a mensagem de aviso em BasicAuthentication.load.",
+    "como_verificar": "Rodar trac/web/tests/auth.py em três ambientes: sem passlib, com passlib e em Python 3.13. Confirmar que hashes $apr1$ e {SHA} continuam funcionando sem passlib.",
+    "confianca": "média"
+   },
+   {
+    "titulo": "Código flup vendorizado, grande e sem testes, com import cgi local",
+    "arquivo": "trac/web/_fcgi.py",
+    "tipo": "Testes",
+    "condicao": "_fcgi.py tem 1018 linhas de código de terceiros vendorizado e nenhum teste o importa. O 'import cgi' local não aparece no trecho do dossiê, então não se sabe o que ele usa.",
+    "frase_juros": "Isso é uma dívida porque, quando precisamos remover o import de cgi, somos obrigados a gastar esforço adicional verificando manualmente um módulo sem testes para garantir que o trecho alterado não está no caminho de produção.",
+    "evidencias": [
+     "TAM:trac/web/_fcgi.py",
+     "TESTE:trac/web/_fcgi.py"
+    ],
+    "citacoes": [
+     {
+      "arquivo": "trac/web/_fcgi.py",
+      "linha": 1166,
+      "texto": "        # Mostly taken from example CGI gateway."
+     }
+    ],
+    "filtro": {
+     "condicao_tecnica_concreta": true,
+     "torna_mudanca_mais_cara_ou_arriscada": true,
+     "existe_alternativa_melhor": true,
+     "pensar_como_divida_ajuda_a_decidir": true
+    },
+    "juros_nesta_mudanca": "baixo",
+    "estrategia": "Aceitar",
+    "momento": "não tratar agora",
+    "acao_recomendada": "Localizar o 'import cgi' (provavelmente em uma app de teste/demo do flup usando cgi.escape) e trocá-lo por html.escape ou remover o trecho morto. Não vale a pena testar o módulo inteiro por causa deste ticket.",
+    "como_verificar": "Usar grep de 'cgi' em trac/web/_fcgi.py e ver se a função que o usa é alcançável a partir de fcgi_frontend.py.",
+    "confianca": "baixa"
+   }
+  ],
+  "descartados": [
+   {
+    "evidencia": "SATD:trac/web/api.py:756",
+    "motivo": "O comentário descreve o status HTTP 302 ('temporary redirect'). Não é dívida."
+   },
+   {
+    "evidencia": "SATD:trac/web/api.py:765",
+    "motivo": "O workaround de IE em redirect não é tocado por esta mudança."
+   },
+   {
+    "evidencia": "CC:trac/web/api.py::Request.redirect",
+    "motivo": "A complexidade está fora do caminho da mudança."
+   },
+   {
+    "evidencia": "CC:trac/web/api.py::Request.write",
+    "motivo": "Não usa cgi e não será alterado."
+   },
+   {
+    "evidencia": "CC:trac/web/main.py::dispatch_request",
+    "motivo": "Função complexa, mas não usa cgi. Não cobra juros neste ticket."
+   },
+   {
+    "evidencia": "CC:trac/web/main.py::send_internal_error",
+    "motivo": "Não usa cgi. A complexidade não afeta a troca."
+   },
+   {
+    "evidencia": "SATD:trac/web/auth.py:316",
+    "motivo": "O FIXME de logger é independente da remoção do crypt."
+   },
+   {
+    "evidencia": "SATD:trac/web/auth.py:323",
+    "motivo": "O FIXME de logger não afeta a verificação de hash."
+   },
+   {
+    "evidencia": "CC:trac/web/_fcgi.py::WSGIServer.handler",
+    "motivo": "O handler WSGI não depende de cgi."
+   },
+   {
+    "evidencia": "SATD:trac/web/standalone.py:206",
+    "motivo": "É uma dúvida de nomenclatura de opção, sem relação com a mudança."
+   },
+   {
+    "evidencia": "SATD:trac/util/datefmt.py:168",
+    "motivo": "Dependência usada apenas indiretamente. O trecho não é tocado."
+   },
+   {
+    "evidencia": "SATD:trac/util/translation.py:181",
+    "motivo": "Não está no caminho da mudança."
+   },
+   {
+    "evidencia": "SATD:trac/util/__init__.py:552",
+    "motivo": "copytree não é tocado."
+   },
+   {
+    "evidencia": "SATD:trac/test.py:605",
+    "motivo": "Diz respeito ao runner de testes, não à mudança."
+   }
+  ],
+  "testes_de_caracterizacao": [
+   {
+    "arquivo_alvo": "trac/web/api.py",
+    "comportamento_a_fixar": "POST multipart com campo vazio (keep_blank_values), upload com filename (objeto com .filename/.file e tamanho via _getfile), boundary inválido caindo em read_single, e QUERY_STRING ignorada em POST mas restaurada no environ.",
+    "motivo": "São as semânticas implícitas do FieldStorage que o substituto precisa reproduzir."
+   },
+   {
+    "arquivo_alvo": "trac/web/api.py",
+    "comportamento_a_fixar": "Content-Type que não é de formulário não consome wsgi.input. Bytes nulos em nome, valor ou filename geram HTTPBadRequest. Encoding inválido gera HTTPBadRequest.",
+    "motivo": "Validações de segurança e robustez que dependem do parsing atual."
+   },
+   {
+    "arquivo_alvo": "trac/web/main.py",
+    "comportamento_a_fixar": "Um POST com 'multipart/form-data; boundary=...' ou 'application/x-www-form-urlencoded; charset=UTF-8' sem __FORM_TOKEN é rejeitado, e um content-type diferente não é rejeitado.",
+    "motivo": "Garante que a troca de cgi.parse_header não abre brecha na checagem CSRF."
+   },
+   {
+    "arquivo_alvo": "trac/web/auth.py",
+    "comportamento_a_fixar": "BasicAuthentication valida $apr1$ e {SHA} sem passlib. Hash crypt é aceito com passlib e ignorado com aviso sem ele.",
+    "motivo": "Fixa a degradação esperada quando o crypt deixar de existir."
+   }
+  ],
+  "perguntas_para_quem_conhece": [
+   {
+    "pergunta": "O comportamento pré-2.6 de ignorar QUERY_STRING em POST ainda deve ser mantido no novo parser, ou pode ser revisto?",
+    "para_quem": "rjollos",
+    "evidencia": "SATD:trac/web/api.py:939"
+   },
+   {
+    "pergunta": "Qual o substituto oficial do crypt: passlib como extra opcional, dependência obrigatória ou só degradação controlada?",
+    "para_quem": "rjollos",
+    "evidencia": "AUT:trac/util/compat.py"
+   },
+   {
+    "pergunta": "contrib/htpasswd.py e trac/web/tests/auth.py ainda importam 'crypt' de trac.util.compat (segundo o grep do ticket)? Pelo código mostrado, compat só define crypt quando passlib está ausente.",
+    "para_quem": "rjollos",
+    "evidencia": "IDADE:trac/util/compat.py"
+   },
+   {
+    "pergunta": "Para que serve o 'import cgi' local em _fcgi.py, e esse trecho é usado em produção?",
+    "para_quem": "rjollos",
+    "evidencia": "TESTE:trac/web/_fcgi.py"
+   }
+  ],
+  "riscos_da_mudanca": [
+   "Regressão em uploads de anexos e formulários se o novo parser divergir do FieldStorage em casos de borda (boundary inválido, .mht, encoding).",
+   "Quebra da proteção CSRF se o parse de Content-Type em main.py ficar diferente do de api.py.",
+   "ImportError em contrib/htpasswd.py ou nos testes caso ainda importem 'crypt' de compat. O dossiê não mostra esses arquivos.",
+   "Usuários com htpasswd baseado em crypt perderão o login no Python 3.13 sem passlib, com apenas um aviso em stderr.",
+   "Os testes de notificação com smtpd/asyncore (fora do dossiê) quebram já no Python 3.12 e exigem aiosmtpd ou um servidor SMTP falso próprio."
+  ]
+ },
+ "verificacao": {
+  "itens": [
+   {
+    "selo": "verificado",
+    "evidencias_ok": [
+     "CC:trac/web/api.py::Request._parse_arg_list",
+     "SATD:trac/web/api.py:939",
+     "DEP:trac/web/api.py",
+     "AUT:trac/web/api.py",
+     "CHURN:trac/web/api.py"
+    ],
+    "evidencias_invalidas": [],
+    "citacoes_ok": 3,
+    "citacoes_problemas": [],
+    "alertas": []
+   },
+   {
+    "selo": "verificado",
+    "evidencias_ok": [
+     "COCH:trac/web/api.py<->trac/web/main.py",
+     "CHURN:trac/web/main.py"
+    ],
+    "evidencias_invalidas": [],
+    "citacoes_ok": 2,
+    "citacoes_problemas": [],
+    "alertas": []
+   },
+   {
+    "selo": "verificado",
+    "evidencias_ok": [
+     "DEP:trac/util/compat.py",
+     "IDADE:trac/util/compat.py",
+     "AUT:trac/util/compat.py"
+    ],
+    "evidencias_invalidas": [],
+    "citacoes_ok": 3,
+    "citacoes_problemas": [],
+    "alertas": []
+   },
+   {
+    "selo": "verificado",
+    "evidencias_ok": [
+     "TAM:trac/web/_fcgi.py",
+     "TESTE:trac/web/_fcgi.py"
+    ],
+    "evidencias_invalidas": [],
+    "citacoes_ok": 1,
+    "citacoes_problemas": [],
+    "alertas": []
+   }
+  ],
+  "descartados": [
+   {
+    "evidencia": "SATD:trac/web/api.py:756",
+    "ok": true,
+    "erro": null
+   },
+   {
+    "evidencia": "SATD:trac/web/api.py:765",
+    "ok": true,
+    "erro": null
+   },
+   {
+    "evidencia": "CC:trac/web/api.py::Request.redirect",
+    "ok": true,
+    "erro": null
+   },
+   {
+    "evidencia": "CC:trac/web/api.py::Request.write",
+    "ok": true,
+    "erro": null
+   },
+   {
+    "evidencia": "CC:trac/web/main.py::dispatch_request",
+    "ok": true,
+    "erro": null
+   },
+   {
+    "evidencia": "CC:trac/web/main.py::send_internal_error",
+    "ok": true,
+    "erro": null
+   },
+   {
+    "evidencia": "SATD:trac/web/auth.py:316",
+    "ok": true,
+    "erro": null
+   },
+   {
+    "evidencia": "SATD:trac/web/auth.py:323",
+    "ok": true,
+    "erro": null
+   },
+   {
+    "evidencia": "CC:trac/web/_fcgi.py::WSGIServer.handler",
+    "ok": true,
+    "erro": null
+   },
+   {
+    "evidencia": "SATD:trac/web/standalone.py:206",
+    "ok": true,
+    "erro": null
+   },
+   {
+    "evidencia": "SATD:trac/util/datefmt.py:168",
+    "ok": true,
+    "erro": null
+   },
+   {
+    "evidencia": "SATD:trac/util/translation.py:181",
+    "ok": true,
+    "erro": null
+   },
+   {
+    "evidencia": "SATD:trac/util/__init__.py:552",
+    "ok": true,
+    "erro": null
+   },
+   {
+    "evidencia": "SATD:trac/test.py:605",
+    "ok": true,
+    "erro": null
+   }
+  ],
+  "perguntas": [
+   {
+    "evidencia": "SATD:trac/web/api.py:939",
+    "ok": true,
+    "erro": null
+   },
+   {
+    "evidencia": "AUT:trac/util/compat.py",
+    "ok": true,
+    "erro": null
+   },
+   {
+    "evidencia": "IDADE:trac/util/compat.py",
+    "ok": true,
+    "erro": null
+   },
+   {
+    "evidencia": "TESTE:trac/web/_fcgi.py",
+    "ok": true,
+    "erro": null
+   }
+  ],
+  "afirmacoes": 39,
+  "ancoradas": 39,
+  "taxa_ancoragem": 1.0
+ },
+ "ia": {
+  "modelo": "claude-opus-5-5",
+  "chamadas": 2,
+  "reproduzidas_do_cache": 0,
+  "tokens_entrada": 47276,
+  "tokens_saida": 8379,
+  "custo_usd": 0.3567
+ },
+ "segundos": 79.2
+}

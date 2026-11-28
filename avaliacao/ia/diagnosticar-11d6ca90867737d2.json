@@ -1,0 +1,212 @@
+{
+ "meta": {
+  "etapa": "diagnosticar",
+  "modelo": "claude-opus-5-5",
+  "esforco": "medium",
+  "tokens_entrada": 10110,
+  "tokens_saida": 4702,
+  "custo_usd": 0.1345,
+  "segundos": 41.1,
+  "quando": "2026-11-28 11:16:28"
+ },
+ "sistema": "Você é um engenheiro de software experiente em manutenção de sistemas legados e em\ngestão de dívida técnica. Alguém vai fazer a mudança descrita no pedido. A ferramenta já\ntraçou a rota dessa mudança pelo código (os arquivos que provavelmente serão tocados ou\nafetados) e montou um dossiê de evidências objetivas sobre cada arquivo.\n\nSua tarefa é dizer quais dívidas técnicas vão cobrar juros NESTA mudança: que condição\ntécnica vai tornar este trabalho específico mais caro, lento ou arriscado, e o que fazer.\n\nConceitos que você deve aplicar:\n- Dívida técnica é uma condição técnica que compromete a capacidade de evolução. Não é bug,\n  não é trabalho pendente e não é qualquer code smell. Juros são o esforço adicional para\n  entender, modificar ou evoluir o sistema enquanto a dívida permanece.\n- Passe cada item pelo filtro: existe uma condição técnica concreta? Ela torna alguma mudança\n  futura mais difícil, cara ou arriscada? Existe alternativa tecnicamente melhor? Pensar nisso\n  como dívida ajuda a decidir? Itens que não passam vão para \"descartados\".\n- Tipos: Requisitos, Arquitetura, Implementação, Testes, Documentação, Implantação,\n  Social/Conhecimento.\n- Estratégias: Eliminar, Reduzir, Mitigar, Aceitar, Postergar. Momento: refatoração\n  preparatória antes da mudança, oportunística durante, registrar e tratar depois, ou não\n  tratar agora. Seja proporcional: não proponha reescrever o sistema para atender um ticket.\n- Uma métrica é uma lente, não um diagnóstico. Complexidade alta num trecho que esta mudança\n  não toca não cobra juros agora.\n\nRegras de evidência (obrigatórias):\n- Em \"evidencias\", use apenas IDs que aparecem no dossiê, copiados exatamente.\n- Em \"citacoes\", copie exatamente linhas de código mostradas no dossiê, com o arquivo e o\n  número da linha que aparece antes do \"|\". Não cite linhas que não estão no dossiê.\n- Um mesmo ID de evidência não pode sustentar um item e, ao mesmo tempo, estar em \"descartados\".\n- Se uma conclusão depende de algo que o dossiê não mostra, diga isso e baixe a confiança.\n- Escreva em português do Brasil, de forma direta.",
+ "usuario": "<pedido_de_mudanca>\nTicket #13174 do Trac (defect, componente query system)\n\nResumo: Checkbox as a custom field renders \"True\"/\"False\" in results of query view\n\nThe checkbox as a custom field renders `yes`/`no` in ticket view, but `True`/`False` in results of query view.\r\n\r\nThey should be `yes`/`no` in both views.\r\n\r\n[[Image(query-view.png,border=1)]]\r\n\r\n[[Image(ticket-view.png,border=1)]]\n</pedido_de_mudanca>\n\n<leitura_da_etapa_1>\nResumo: Fazer com que campos personalizados do tipo checkbox sejam exibidos como \"yes\"/\"no\" nos resultados da consulta (query view), assim como já acontece na visualização do ticket, em vez de \"True\"/\"False\".\nTipo de manutenção: corretiva\nIncertezas: Não dá para saber pelo mapa se a renderização ocorre em código Python ou em templates (query_results.html), que não aparecem no mapa.; Não está claro se a correção deve se estender a outros formatos de saída da query, como CSV/RSS.; Não se sabe se o texto yes/no da view do ticket está em uma função reutilizável ou embutido no template.\n</leitura_da_etapa_1>\n\n## trac/ticket/query.py\npapel na rota: ponto de mudança (apontado pela IA: O sistema de consultas monta as linhas de resultado e converte os valores dos campos. É ali que o valor do checkbox provavelmente vira booleano e é exibido como True/False.)\ntarifa: 54.2/100 (alta); indicadores 0-1: exposicao=1.0, complexidade=0.52, testes=0.0, conhecimento=0.0, satd=1.0, acoplamento=0.88, impacto=0.38; quadrante: Reduzir oportunisticamente\nevidências:\n- [AUT:trac/ticket/query.py] 2 autor(es) nos últimos 5 anos; jomae fez 50% dos commits\n- [CHURN:trac/ticket/query.py] 14 commits nos últimos 3 anos (284 no total); mais alterado que 100% dos módulos\n- [COCH:trac/ticket/query.py<->trac/ticket/web_ui.py] trac/ticket/query.py e trac/ticket/web_ui.py mudaram juntos em 71 commits\n- [DEP:trac/ticket/query.py] importado por 0 módulo(s) do sistema\n- [IDADE:trac/ticket/query.py] última alteração há 26 dias\n- [SATD:trac/ticket/query.py:1357] comentário HACK na linha 1357: \"0.10 compatibility hack\"\n- [SATD:trac/ticket/query.py:154] comentário TODO na linha 154: \"i18n TODO - keys will be unicode\"\n- [SATD:trac/ticket/query.py:51] comentário TODO na linha 51: \"TODO: should be moved in .api\"\n- [SATD:trac/ticket/query.py:675] comentário FIXME na linha 675: \"FIXME: This is a somewhat ugly hack.  Can we also have the\"\n- [TAM:trac/ticket/query.py] 1284 linhas de código (sem comentários e linhas em branco)\n- [TESTE:trac/ticket/query.py] 2 arquivo(s) de teste importam este módulo: trac/ticket/tests/report.py, trac/ticket/tests/wikisyntax.py\ncontexto de SATD:trac/ticket/query.py:51 (escrito há 4659 dias por cboos):\n48|                              web_context)\n49| from trac.wiki.api import IWikiSyntaxProvider\n50| from trac.wiki.formatter import system_message\n51| from trac.wiki.macros import WikiMacroBase # TODO: should be moved in .api\n52| \n53| \n54| class QuerySyntaxError(TracError):\ncontexto de SATD:trac/ticket/query.py:154 (escrito há 3607 dias por cboos):\n151|         kw_arys = ['rows']\n152|         kw_bools = ['desc', 'groupdesc', 'verbose']\n153|         kw_synonyms = {'row': 'rows'}\n154|         # i18n TODO - keys will be unicode\n155|         synonyms = TicketSystem(env).get_field_synonyms()\n156|         constraints = [{}]\n157|         cols = []\ncontexto de SATD:trac/ticket/query.py:675 (escrito há 4593 dias por cboos):\n672|             else:\n673|                 col = 'c.' + db.quote(name)\n674|             desc = ' DESC' if desc else ''\n675|             # FIXME: This is a somewhat ugly hack.  Can we also have the\n676|             #        column type for this?  If it's an integer, we do first\n677|             #        one, if text, we do 'else'\n678|             if name == 'id' or name in self.time_fields:\ncontexto de SATD:trac/ticket/query.py:1357 (escrito há 4659 dias por cboos):\n1354|                 argv.append(arg)\n1355|         clauses = filter(None, clauses)\n1356| \n1357|         if len(argv) > 0 and not 'format' in kwargs: # 0.10 compatibility hack\n1358|             kwargs['format'] = argv[0]\n1359|         if 'order' not in kwargs:\n1360|             kwargs['order'] = 'id'\nimports do módulo:\n18| from __future__ import with_statement\n19| \n20| from cStringIO import StringIO\n21| from datetime import datetime, timedelta\n22| from itertools import groupby\n23| from math import ceil\n24| import csv\n25| import re\n26| \n27| from genshi.builder import tag\n28| \n29| from trac.config import Option, IntOption\n30| from trac.core import *\n31| from trac.db import get_column_names\n32| from trac.mimeview.api import IContentConverter, Mimeview\n33| from trac.resource import Resource\n34| from trac.ticket.api import TicketSystem\n35| from trac.ticket.model import Milestone, group_milestones\n36| from trac.util import Ranges, as_bool\n37| from trac.util.datefmt import datetime_now, format_datetime, from_utimestamp, \\\n38|                               parse_date, to_timestamp, to_utimestamp, utc, \\\n39|                               user_time\n40| from trac.util.presentation import Paginator\n41| from trac.util.text import empty, shorten_line, quote_query_string\n42| from trac.util.translation import _, tag_, cleandoc_, ngettext\n43| from trac.web import arg_list_to_args, parse_arg_list, IRequestHandler\n44| from trac.web.href import Href\n45| from trac.web.chrome import (INavigationContributor, Chrome,\n46|                              add_ctxtnav, add_link, add_script,\n47|                              add_script_data, add_stylesheet, add_warning,\n48|                              web_context)\n49| from trac.wiki.api import IWikiSyntaxProvider\n50| from trac.wiki.formatter import system_message\n51| from trac.wiki.macros import WikiMacroBase # TODO: should be moved in .api\n\n## trac/ticket/web_ui.py\npapel na rota: provável impacto (apontado pela IA: A visualização do ticket já renderiza checkbox como yes/no. A lógica usada ali pode ser reaproveitada ou extraída para ficar compartilhada com a query.)\ntarifa: 49.4/100 (moderada); indicadores 0-1: exposicao=0.73, complexidade=0.52, testes=0.0, conhecimento=0.27, satd=1.0, acoplamento=0.67, impacto=0.45; quadrante: Reduzir oportunisticamente\nevidências:\n- [AUT:trac/ticket/web_ui.py] 2 autor(es) nos últimos 5 anos; rjollos fez 67% dos commits\n- [CHURN:trac/ticket/web_ui.py] 3 commits nos últimos 3 anos (365 no total); mais alterado que 73% dos módulos\n- [DEP:trac/ticket/web_ui.py] importado por 1 módulo(s) do sistema: tracopt/ticket/deleter.py\n- [IDADE:trac/ticket/web_ui.py] última alteração há 133 dias\n- [SATD:trac/ticket/web_ui.py:1132] comentário FIXME na linha 1132: \"FIXME: consider dumping history of changes here as well\"\n- [SATD:trac/ticket/web_ui.py:1693] comentário FIXME na linha 1693: \"FIXME\"\n- [SATD:trac/ticket/web_ui.py:663] comentário FIXME na linha 663: \"FIXME: mime.send_converted(context, ticket, 'ticket_x') (#3332)\"\n- [SATD:trac/ticket/web_ui.py:908] comentário TODO na linha 908: \"TODO: field info should probably be part of the Resource as well\"\n- [TAM:trac/ticket/web_ui.py] 1525 linhas de código (sem comentários e linhas em branco)\n- [TESTE:trac/ticket/web_ui.py] 4 arquivo(s) de teste importam este módulo: trac/search/tests/web_ui.py, trac/ticket/tests/batch.py, trac/ticket/tests/conversion.py, trac/ticket/tests/web_ui.py\ncontexto de SATD:trac/ticket/web_ui.py:663 (escrito há 3607 dias por cboos):\n660|         mime = Mimeview(self.env)\n661|         format = req.args.get('format')\n662|         if format:\n663|             # FIXME: mime.send_converted(context, ticket, 'ticket_x') (#3332)\n664|             filename = 't%d' % ticket.id if format != 'rss' else None\n665|             mime.send_converted(req, 'trac.ticket.Ticket', ticket,\n666|                                 format, filename=filename)\ncontexto de SATD:trac/ticket/web_ui.py:908 (escrito há 4257 dias por cboos):\n905| \n906|         def version_info(t, field=None):\n907|             path = _(\"Ticket #%(id)s\", id=ticket.id)\n908|             # TODO: field info should probably be part of the Resource as well\n909|             if field:\n910|                 path = tag(path, Markup(' &ndash; '),\n911|                            field_labels.get(field, field.capitalize()))\ncontexto de SATD:trac/ticket/web_ui.py:1132 (escrito há 4247 dias por cboos):\n1129|         return 'diff_view.html', data, None\n1130| \n1131|     def export_csv(self, req, ticket, sep=',', mimetype='text/plain'):\n1132|         # FIXME: consider dumping history of changes here as well\n1133|         #        as one row of output doesn't seem to be terribly useful...\n1134|         fields = [f for f in ticket.fields\n1135|                   if f['name'] not in ('time', 'changetime')]\ncontexto de SATD:trac/ticket/web_ui.py:1693 (escrito há 4257 dias por cboos):\n1690|             self._apply_ticket_changes(ticket, field_changes)\n1691|             self._render_property_changes(req, ticket, field_changes)\n1692| \n1693|         if ticket.resource.version is not None: ### FIXME\n1694|             ticket.values.update(values)\n1695| \n1696|         context = web_context(req, ticket.resource)\n\n## trac/ticket/api.py\npapel na rota: provável impacto (apontado pela IA: TicketSystem define os campos personalizados e seus tipos. Pode receber um helper comum para formatar campos checkbox.)\nsímbolos que serão tocados: TicketSystem\ntarifa: 67.2/100 (muito alta); indicadores 0-1: exposicao=0.96, complexidade=0.97, testes=0.0, conhecimento=0.33, satd=1.0, acoplamento=0.88, impacto=0.57; quadrante: Forte candidato à ação\nevidências:\n- [AUT:trac/ticket/api.py] 2 autor(es) nos últimos 5 anos; rjollos fez 71% dos commits\n- [CC:trac/ticket/api.py::TicketSystem._format_comment_link] TicketSystem._format_comment_link (linhas 514-560, 47 linhas) tem complexidade ciclomática 19\n- [CC:trac/ticket/api.py::TicketSystem.custom_fields] TicketSystem.custom_fields (linhas 367-407, 41 linhas) tem complexidade ciclomática 13\n- [CHURN:trac/ticket/api.py] 7 commits nos últimos 3 anos (166 no total); mais alterado que 96% dos módulos\n- [COCH:trac/ticket/api.py<->trac/ticket/query.py] trac/ticket/api.py e trac/ticket/query.py mudaram juntos em 41 commits\n- [COCH:trac/ticket/api.py<->trac/ticket/web_ui.py] trac/ticket/api.py e trac/ticket/web_ui.py mudaram juntos em 53 commits\n- [DEP:trac/ticket/api.py] importado por 7 módulo(s) do sistema: sample-plugins/milestone_to_version.py, sample-plugins/workflow/CodeReview.py, sample-plugins/workflow/DeleteTicket.py, sample-plugins/workflow/MilestoneOperation.py, sample-plugins/workflow/StatusFixer.py\n- [IDADE:trac/ticket/api.py] última alteração há 1 dias\n- [SATD:trac/ticket/api.py:279] comentário WORKAROUND na linha 279: \"workaround gettext extraction bug\"\n- [SATD:trac/ticket/api.py:412] comentário TODO na linha 412: \"i18n TODO - translated keys\"\n- [SATD:trac/ticket/api.py:489] comentário TODO na linha 489: \"TODO: attempt to retrieve ticket view directly,\"\n- [TESTE:trac/ticket/api.py] 3 arquivo(s) de teste importam este módulo: trac/tests/wikisyntax.py, trac/ticket/tests/api.py, trac/ticket/tests/web_ui.py\ncontexto de SATD:trac/ticket/api.py:279 (escrito há 3599 dias por cboos):\n276|         'options' keys. When present 'custom' and 'optional' are always `True`.\n277|         \"\"\"\n278|         fields = copy.deepcopy(self.fields)\n279|         label = 'label' # workaround gettext extraction bug\n280|         for f in fields:\n281|             f[label] = gettext(f[label])\n282|         return fields\ncontexto de SATD:trac/ticket/api.py:412 (escrito há 3607 dias por cboos):\n409|     def get_field_synonyms(self):\n410|         \"\"\"Return a mapping from field name synonyms to field names.\n411|         The synonyms are supposed to be more intuitive for custom queries.\"\"\"\n412|         # i18n TODO - translated keys\n413|         return {'created': 'time', 'modified': 'changetime'}\n414| \n415|     def eventually_restrict_owner(self, field, ticket=None):\ncontexto de SATD:trac/ticket/api.py:489 (escrito há 3196 dias por cboos):\n486|                 from trac.ticket.model import Ticket\n487|                 if Ticket.id_is_valid(num) and \\\n488|                         'TICKET_VIEW' in formatter.perm(ticket):\n489|                     # TODO: attempt to retrieve ticket view directly,\n490|                     #       something like: t = Ticket.view(num)\n491|                     for type, summary, status, resolution in \\\n492|                             self.env.db_query(\"\"\"\n\n## trac/util/presentation.py\npapel na rota: provável impacto (apontado pela IA: Módulo de utilitários de apresentação, onde poderia ficar uma função genérica de formatação yes/no.)\ntarifa: 52.1/100 (alta); indicadores 0-1: exposicao=0.07, complexidade=0.9, testes=0.5, conhecimento=0.9, satd=0.0, acoplamento=0.88, impacto=0.58; quadrante: Analisar contexto\nevidências:\n- [AUT:trac/util/presentation.py] 1 autor(es) nos últimos 5 anos; rjollos fez 100% dos commits\n- [CC:trac/util/presentation.py::paginate] paginate (linhas 128-200, 73 linhas) tem complexidade ciclomática 11\n- [CHURN:trac/util/presentation.py] 1 commits nos últimos 3 anos (30 no total); mais alterado que 7% dos módulos\n- [COCH:trac/util/presentation.py<->trac/web/chrome.py] trac/util/presentation.py e trac/web/chrome.py mudaram juntos em 9 commits\n- [DEP:trac/util/presentation.py] importado por 3 módulo(s) do sistema: trac/search/web_ui.py, tracopt/ticket/clone.py, tracopt/ticket/deleter.py\n- [IDADE:trac/util/presentation.py] última alteração há 342 dias\n- [TESTE:trac/util/presentation.py] 1 arquivo(s) de teste importam este módulo: trac/util/tests/presentation.py",
+ "resposta": {
+  "leitura_geral": "A correção deve ficar em trac/ticket/query.py, onde as linhas de resultado são montadas e os valores dos campos são convertidos. Pelo dossiê, a formatação de valores de campo não parece estar num lugar compartilhado: a view do ticket (web_ui.py) mostra yes/no e a query mostra True/False. O histórico de mudanças conjuntas entre query.py e web_ui.py (71 commits) reforça essa leitura de lógica de apresentação replicada. O módulo query.py não tem teste direto: só report.py e wikisyntax.py o importam. Por isso, a mudança corre risco de regressão em outros formatos de saída (CSV, RSS) e em outros tipos de campo. O dossiê não mostra o trecho que renderiza nem o template query_results.html, então parte do diagnóstico é inferência.",
+  "itens": [
+   {
+    "titulo": "Formatação de valor de campo replicada entre view do ticket e query",
+    "arquivo": "trac/ticket/query.py",
+    "tipo": "Implementação",
+    "condicao": "A conversão do valor de campos personalizados para exibição é feita separadamente na query e na view do ticket. Não há uma função comum por tipo de campo, e por isso o checkbox aparece como yes/no num lugar e True/False no outro.",
+    "frase_juros": "Isso é uma dívida porque, quando precisamos mudar como um tipo de campo é exibido, somos obrigados a gastar esforço adicional com localizar e alinhar cada ponto de renderização (ticket, query, CSV, RSS) separadamente.",
+    "evidencias": [
+     "COCH:trac/ticket/query.py<->trac/ticket/web_ui.py",
+     "COCH:trac/ticket/api.py<->trac/ticket/query.py",
+     "CHURN:trac/ticket/query.py"
+    ],
+    "citacoes": [
+     {
+      "arquivo": "trac/ticket/query.py",
+      "linha": 36,
+      "texto": "from trac.util import Ranges, as_bool"
+     },
+     {
+      "arquivo": "trac/ticket/query.py",
+      "linha": 34,
+      "texto": "from trac.ticket.api import TicketSystem"
+     }
+    ],
+    "filtro": {
+     "condicao_tecnica_concreta": true,
+     "torna_mudanca_mais_cara_ou_arriscada": true,
+     "existe_alternativa_melhor": true,
+     "pensar_como_divida_ajuda_a_decidir": true
+    },
+    "juros_nesta_mudanca": "alto",
+    "estrategia": "Reduzir",
+    "momento": "oportunística (durante a mudança)",
+    "acao_recomendada": "Durante a correção, localizar como web_ui.py produz yes/no para checkbox. Extrair essa regra para um helper pequeno, por exemplo em trac/ticket/api.py ou junto da formatação de campos, e usá-lo na montagem dos resultados da query. Não ampliar o escopo para unificar toda a renderização de campos.",
+    "como_verificar": "Buscar com grep por 'checkbox' e 'as_bool' em web_ui.py, query.py e nos templates (ticket.html, query_results.html). Se a lógica yes/no estiver só no template do ticket, a dívida se confirma no nível de template, e não em Python.",
+    "confianca": "média"
+   },
+   {
+    "titulo": "query.py sem testes de unidade diretos para renderização de resultados",
+    "arquivo": "trac/ticket/query.py",
+    "tipo": "Testes",
+    "condicao": "O módulo de 1284 linhas, o mais alterado do sistema, não tem arquivo de teste dedicado entre os que o importam: apenas tests/report.py e tests/wikisyntax.py. O indicador de testes está em 0.0.",
+    "frase_juros": "Isso é uma dívida porque, quando precisamos alterar a conversão de valores nos resultados, somos obrigados a gastar esforço adicional com verificação manual de formatos (HTML, CSV, RSS) e tipos de campo para evitar regressão.",
+    "evidencias": [
+     "TESTE:trac/ticket/query.py",
+     "TAM:trac/ticket/query.py"
+    ],
+    "citacoes": [
+     {
+      "arquivo": "trac/ticket/query.py",
+      "linha": 24,
+      "texto": "import csv"
+     }
+    ],
+    "filtro": {
+     "condicao_tecnica_concreta": true,
+     "torna_mudanca_mais_cara_ou_arriscada": true,
+     "existe_alternativa_melhor": true,
+     "pensar_como_divida_ajuda_a_decidir": true
+    },
+    "juros_nesta_mudanca": "médio",
+    "estrategia": "Mitigar",
+    "momento": "refatoração preparatória (antes da mudança)",
+    "acao_recomendada": "Antes de alterar, escrever testes de caracterização para a saída da query com um campo checkbox, em HTML e CSV. Depois ajustar o teste HTML para o comportamento esperado (yes/no).",
+    "como_verificar": "Verificar se existe trac/ticket/tests/query.py que testa o módulo sem importá-lo diretamente, já que o dossiê pode não detectar isso. Se existir e cobrir resultados, reduzir a severidade.",
+    "confianca": "média"
+   },
+   {
+    "titulo": "Conhecimento concentrado sobre query.py",
+    "arquivo": "trac/ticket/query.py",
+    "tipo": "Social/Conhecimento",
+    "condicao": "Apenas 2 autores mexeram em query.py nos últimos 5 anos, e jomae fez metade dos commits.",
+    "frase_juros": "Isso é uma dívida porque, quando precisamos decidir o escopo da correção (CSV/RSS, outros tipos de campo), somos obrigados a gastar esforço adicional com consultar poucas pessoas ou deduzir intenções pelo código.",
+    "evidencias": [
+     "AUT:trac/ticket/query.py"
+    ],
+    "citacoes": [
+     {
+      "arquivo": "trac/ticket/query.py",
+      "linha": 41,
+      "texto": "from trac.util.text import empty, shorten_line, quote_query_string"
+     }
+    ],
+    "filtro": {
+     "condicao_tecnica_concreta": true,
+     "torna_mudanca_mais_cara_ou_arriscada": true,
+     "existe_alternativa_melhor": false,
+     "pensar_como_divida_ajuda_a_decidir": true
+    },
+    "juros_nesta_mudanca": "baixo",
+    "estrategia": "Aceitar",
+    "momento": "não tratar agora",
+    "acao_recomendada": "Pedir revisão do patch a jomae.",
+    "como_verificar": "Conferir com git log/blame quem mexeu por último na montagem das linhas de resultado.",
+    "confianca": "média"
+   }
+  ],
+  "descartados": [
+   {
+    "evidencia": "SATD:trac/ticket/query.py:1357",
+    "motivo": "Hack de compatibilidade 0.10 na macro TicketQuery (argumento format). Não fica no caminho da renderização de checkbox."
+   },
+   {
+    "evidencia": "SATD:trac/ticket/query.py:154",
+    "motivo": "TODO de i18n em sinônimos de consulta, sem relação com a exibição de valores."
+   },
+   {
+    "evidencia": "SATD:trac/ticket/query.py:51",
+    "motivo": "Import de WikiMacroBase fora de .api é questão de organização, sem efeito nesta mudança."
+   },
+   {
+    "evidencia": "SATD:trac/ticket/query.py:675",
+    "motivo": "Hack na ordenação SQL por tipo de coluna, que não é tocado ao formatar valores para exibição."
+   },
+   {
+    "evidencia": "SATD:trac/ticket/web_ui.py:663",
+    "motivo": "Conversão de formato do ticket, sem relação com a query."
+   },
+   {
+    "evidencia": "SATD:trac/ticket/web_ui.py:908",
+    "motivo": "Info de campo em Resource, irrelevante aqui."
+   },
+   {
+    "evidencia": "SATD:trac/ticket/web_ui.py:1132",
+    "motivo": "Pendência funcional no CSV do ticket (histórico); é trabalho pendente, não dívida que afete esta correção."
+   },
+   {
+    "evidencia": "SATD:trac/ticket/web_ui.py:1693",
+    "motivo": "FIXME sem descrição no fluxo de preview de alterações, fora da rota."
+   },
+   {
+    "evidencia": "CC:trac/ticket/api.py::TicketSystem._format_comment_link",
+    "motivo": "Complexidade alta em trecho que a mudança não toca."
+   },
+   {
+    "evidencia": "CC:trac/ticket/api.py::TicketSystem.custom_fields",
+    "motivo": "Só seria lido para conferir o tipo checkbox; não precisa ser modificado."
+   },
+   {
+    "evidencia": "SATD:trac/ticket/api.py:279",
+    "motivo": "Workaround de extração gettext, inofensivo para a mudança."
+   },
+   {
+    "evidencia": "SATD:trac/ticket/api.py:412",
+    "motivo": "i18n de sinônimos, sem relação."
+   },
+   {
+    "evidencia": "SATD:trac/ticket/api.py:489",
+    "motivo": "Otimização pendente em link de ticket, fora da rota."
+   },
+   {
+    "evidencia": "CC:trac/util/presentation.py::paginate",
+    "motivo": "Paginação não é afetada; o módulo só seria um destino opcional para um helper."
+   }
+  ],
+  "testes_de_caracterizacao": [
+   {
+    "arquivo_alvo": "trac/ticket/query.py",
+    "comportamento_a_fixar": "Resultado de Query.execute/template data para um ticket com campo custom checkbox com valor '1' e '0': registrar o valor exibido atualmente (True/False) na view HTML.",
+    "motivo": "Garante que a correção altere exatamente a exibição e nada mais."
+   },
+   {
+    "arquivo_alvo": "trac/ticket/query.py",
+    "comportamento_a_fixar": "Saída CSV da query (export) com campo checkbox: valor atual exportado ('1'/'0' ou True/False).",
+    "motivo": "Decidir conscientemente se o CSV deve mudar, já que pode ser consumido por scripts."
+   },
+   {
+    "arquivo_alvo": "trac/ticket/web_ui.py",
+    "comportamento_a_fixar": "View do ticket exibe yes/no para checkbox marcado e desmarcado.",
+    "motivo": "Referência do comportamento desejado, que não pode regredir se a lógica for extraída para um helper."
+   }
+  ],
+  "perguntas_para_quem_conhece": [
+   {
+    "pergunta": "A conversão para yes/no na view do ticket acontece em Python (web_ui.py) ou no template ticket.html? Existe um helper reutilizável?",
+    "para_quem": "rjollos (71% dos commits em api.py, 67% em web_ui.py)",
+    "evidencia": "AUT:trac/ticket/web_ui.py"
+   },
+   {
+    "pergunta": "Os formatos CSV/TSV/RSS da query também devem passar a exibir yes/no, ou devem manter o valor bruto?",
+    "para_quem": "jomae (50% dos commits em query.py)",
+    "evidencia": "AUT:trac/ticket/query.py"
+   },
+   {
+    "pergunta": "Existe um conjunto de testes funcionais/unitários da query que não aparece no dossiê, por exemplo trac/ticket/tests/query.py?",
+    "para_quem": "jomae",
+    "evidencia": "TESTE:trac/ticket/query.py"
+   }
+  ],
+  "riscos_da_mudanca": [
+   "Alterar o valor na origem (dados da query) em vez de só na exibição pode mudar a saída CSV/RSS e quebrar consumidores externos.",
+   "Filtros e agrupamento por campo checkbox na query podem depender do valor bruto; trocar o valor antes do agrupamento pode afetar rótulos de grupo e links de filtro.",
+   "Sem testes diretos em query.py, regressões em outros tipos de campo (time, text) podem passar despercebidas.",
+   "O texto yes/no deve ser traduzível (i18n), em coerência com a view do ticket."
+  ]
+ }
+}

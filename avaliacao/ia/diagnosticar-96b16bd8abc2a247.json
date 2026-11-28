@@ -1,0 +1,209 @@
+{
+ "meta": {
+  "etapa": "diagnosticar",
+  "modelo": "claude-opus-5-5",
+  "esforco": "medium",
+  "tokens_entrada": 15228,
+  "tokens_saida": 5428,
+  "custo_usd": 0.1695,
+  "segundos": 48.9,
+  "quando": "2026-11-28 11:17:17"
+ },
+ "sistema": "Você é um engenheiro de software experiente em manutenção de sistemas legados e em\ngestão de dívida técnica. Alguém vai fazer a mudança descrita no pedido. A ferramenta já\ntraçou a rota dessa mudança pelo código (os arquivos que provavelmente serão tocados ou\nafetados) e montou um dossiê de evidências objetivas sobre cada arquivo.\n\nSua tarefa é dizer quais dívidas técnicas vão cobrar juros NESTA mudança: que condição\ntécnica vai tornar este trabalho específico mais caro, lento ou arriscado, e o que fazer.\n\nConceitos que você deve aplicar:\n- Dívida técnica é uma condição técnica que compromete a capacidade de evolução. Não é bug,\n  não é trabalho pendente e não é qualquer code smell. Juros são o esforço adicional para\n  entender, modificar ou evoluir o sistema enquanto a dívida permanece.\n- Passe cada item pelo filtro: existe uma condição técnica concreta? Ela torna alguma mudança\n  futura mais difícil, cara ou arriscada? Existe alternativa tecnicamente melhor? Pensar nisso\n  como dívida ajuda a decidir? Itens que não passam vão para \"descartados\".\n- Tipos: Requisitos, Arquitetura, Implementação, Testes, Documentação, Implantação,\n  Social/Conhecimento.\n- Estratégias: Eliminar, Reduzir, Mitigar, Aceitar, Postergar. Momento: refatoração\n  preparatória antes da mudança, oportunística durante, registrar e tratar depois, ou não\n  tratar agora. Seja proporcional: não proponha reescrever o sistema para atender um ticket.\n- Uma métrica é uma lente, não um diagnóstico. Complexidade alta num trecho que esta mudança\n  não toca não cobra juros agora.\n\nRegras de evidência (obrigatórias):\n- Em \"evidencias\", use apenas IDs que aparecem no dossiê, copiados exatamente.\n- Em \"citacoes\", copie exatamente linhas de código mostradas no dossiê, com o arquivo e o\n  número da linha que aparece antes do \"|\". Não cite linhas que não estão no dossiê.\n- Um mesmo ID de evidência não pode sustentar um item e, ao mesmo tempo, estar em \"descartados\".\n- Se uma conclusão depende de algo que o dossiê não mostra, diga isso e baixe a confiança.\n- Escreva em português do Brasil, de forma direta.",
+ "usuario": "<pedido_de_mudanca>\nTicket #13244 do Trac (defect, componente rendering)\n\nResumo: Passing Jinja2 context to callable instance as first argument when the callable instance has __getattr__ method since Jinja2 2.11.0\n\nFrom comment:78:ticket:12130\r\n\r\nThe callable instance is `Href` instance.\r\n\r\nSee also\r\n - https://github.com/pallets/jinja/blob/2.11.0/src/jinja2/runtime.py#L261\r\n - https://github.com/pallets/jinja/blob/2.10.3/jinja2/runtime.py#L235\r\n\r\n==== Jinja2 2.11.0\r\n{{{\r\n>>> import jinja2, sys\r\n>>> jinja2.__version__\r\n'2.11.0'\r\n>>> from jinja2 import Template\r\n>>> from trac.web.href import Href\r\n>>> href = Href('/trac.cgi')\r\n>>> Template('{{ href() }}').render(href=href)\r\n\"/trac.cgi/%3CContext%20%7B'range'%3A%20%3Cclass%20'range'%3E%2C%20'dict'%3A%20%3Cclass%20'dict'%3E%2C%20'lipsum'%3A%20%3Cfunction%20generate_lorem_ipsum%20at%200x7f0386031310%3E%2C%20'cycler'%3A%20%3Cclass%20'jinja2.utils.Cycler'%3E%2C%20'joiner'%3A%20%3Cclass%20'jinja2.utils.Joiner'%3E%2C%20'namespace'%3A%20%3Cclass%20'jinja2.utils.Namespace'%3E%2C%20'href'%3A%20%3CHref%20'/trac.cgi'%3E%7D%20of%20None%3E\"\r\n>>> class Foo(object):\r\n...     def __getattr__(self, name):\r\n...         sys.stderr.write('__getattr__({!r})\\n'.format(name))\r\n...         return self\r\n...     def __call__(self, *args, **kwargs):\r\n...         sys.stderr.write('__call__(args={!r}, kwargs={!r})\\n'.format(args, kwargs))\r\n...\r\n>>> Template('{{ val() }}').render(val=Foo())\r\n__getattr__('contextfunction')\r\n__call__(args=(<Context {'range': <class 'range'>, 'dict': <class 'dict'>, 'lipsum': <function generate_lorem_ipsum at 0x7f0386031310>, 'cycler': <class 'jinja2.utils.Cycler'>, 'joiner': <class 'jinja2.utils.Joiner'>, 'namespace': <class 'jinja2.utils.Namespace'>, 'val': <__main__.Foo object at 0x7f038a15d160>} of None>,), kwargs={})\r\n'None'\r\n}}}\r\n\r\n==== Jinja2 2.10.3\r\n{{{\r\n>>> import jinja2, sys\r\n>>> jinja2.__version__\r\n'2.10.3'\r\n>>> from jinja2 import Template\r\n>>> from trac.web.href import Href\r\n>>> href = Href('/trac.cgi')\r\n>>> Template('{{ href() }}').render(href=href)\r\n'/trac.cgi'\r\n>>> class Foo(object):\r\n...     def __getattr__(self, name):\r\n...         sys.stderr.write('__getattr__({!r})\\n'.format(name))\r\n...         return self\r\n...     def __call__(self, *args, **kwargs):\r\n...         sys.stderr.write('__call__(args={!r}, kwargs={!r})\\n'.format(args, kwargs))\r\n...\r\n>>> Template('{{ val() }}').render(val=Foo())\r\n__call__(args=(), kwargs={})\r\n'None'\r\n}}}\n</pedido_de_mudanca>\n\n<leitura_da_etapa_1>\nResumo: Corrigir a classe Href (e outros objetos chamáveis com __getattr__) para que o Jinja2 2.11+ não a trate como contextfunction e deixe de passar o contexto do template como primeiro argumento ao chamá-la.\nTipo de manutenção: adaptativa\nIncertezas: Não é possível ver pelo mapa se outras classes chamáveis com __getattr__ (por exemplo, em trac/util/html.py ou trac/util/translation.py) são expostas aos templates e sofrem do mesmo problema.; Não está claro se a correção deve ser pontual em Href ou genérica no ambiente Jinja2.; Pode ser necessário fixar ou ajustar a versão mínima do Jinja2 em setup.py, o que o mapa não permite confirmar.\n</leitura_da_etapa_1>\n\n## trac/web/href.py\npapel na rota: ponto de mudança (apontado pela IA: Href implementa __getattr__ retornando um novo Href para qualquer nome. Assim, o Jinja2 2.11 encontra um atributo 'contextfunction' verdadeiro e passa o contexto como argumento. A correção natural é impedir que __getattr__ responda a atributos especiais ou do Jinja2, por exemplo levantando AttributeError para nomes como 'contextfunction', 'evalcontextfunction' e 'environmentfunction'.)\nsímbolos que serão tocados: Href\ntarifa: 49.1/100 (moderada); indicadores 0-1: exposicao=0.48, complexidade=0.81, testes=0.0, conhecimento=0.9, satd=0.0, acoplamento=0.74, impacto=0.43; quadrante: Observar\nevidências:\n- [AUT:trac/web/href.py] 1 autor(es) nos últimos 5 anos; rjollos fez 100% dos commits\n- [CC:trac/web/href.py::Href.__call__] Href.__call__ (linhas 152-188, 37 linhas) tem complexidade ciclomática 18\n- [CHURN:trac/web/href.py] 7 commits nos últimos 3 anos (46 no total); mais alterado que 48% dos módulos\n- [DEP:trac/web/href.py] importado por 6 módulo(s) do sistema: trac/attachment.py, trac/env.py, trac/ticket/query.py, trac/web/api.py, trac/web/chrome.py\n- [IDADE:trac/web/href.py] última alteração há 173 dias\n- [TESTE:trac/web/href.py] 3 arquivo(s) de teste importam este módulo: trac/tests/wikisyntax.py, trac/web/tests/chrome.py, trac/web/tests/href.py\nimports do módulo:\n19| import re\n20| \n21| from trac.util.text import unicode_quote, unicode_urlencode\n\n## trac/util/html.py\npapel na rota: provável impacto (apontado pela IA: As fábricas de elementos (tag/html) também costumam implementar __getattr__ e ser chamáveis nos templates. Por isso podem sofrer do mesmo problema e precisar da mesma proteção.)\nsímbolos que serão tocados: ElementFactory, XMLElementFactory\ntarifa: 43.0/100 (moderada); indicadores 0-1: exposicao=0.95, complexidade=0.22, testes=0.0, conhecimento=0.05, satd=0.67, acoplamento=0.74, impacto=0.23; quadrante: Reduzir oportunisticamente\nevidências:\n- [AUT:trac/util/html.py] 3 autor(es) nos últimos 5 anos; rjollos fez 53% dos commits\n- [CC:trac/util/html.py::TracHTMLSanitizer.sanitize_attrs] TracHTMLSanitizer.sanitize_attrs (linhas 758-791, 34 linhas) tem complexidade ciclomática 13\n- [CC:trac/util/html.py::find_element] find_element (linhas 1094-1110, 17 linhas) tem complexidade ciclomática 11\n- [CC:trac/util/html.py::html_attribute] html_attribute (linhas 244-279, 36 linhas) tem complexidade ciclomática 14\n- [CC:trac/util/html.py::is_safe_origin] is_safe_origin (linhas 1113-1138, 26 linhas) tem complexidade ciclomática 15\n- [CHURN:trac/util/html.py] 29 commits nos últimos 3 anos (68 no total); mais alterado que 95% dos módulos\n- [DEP:trac/util/html.py] importado por 52 módulo(s) do sistema: sample-plugins/Timestamp.py, sample-plugins/revision_links.py, sample-plugins/workflow/CodeReview.py, sample-plugins/workflow/StatusFixer.py, sample-plugins/workflow/VoteOperation.py\n- [IDADE:trac/util/html.py] última alteração há 173 dias\n- [SATD:trac/util/html.py:530] comentário TODO na linha 530: \"TODO: check from time to time if there are any upstream changes\"\n- [SATD:trac/util/html.py:723] comentário TODO na linha 723: \"TODO (1.5.1) no more Attrs\"\n- [TESTE:trac/util/html.py] 16 arquivo(s) de teste importam este módulo: trac/db/tests/api.py, trac/mimeview/tests/txtl.py, trac/notification/tests/mail.py, trac/prefs/tests/web_ui.py\ncontexto de SATD:trac/util/html.py:530 (escrito há 1091 dias por cboos):\n527| \n528|     \"\"\"\n529| \n530|     # TODO: check from time to time if there are any upstream changes\n531|     #       we could integrate.\n532| \n533|     SAFE_TAGS = frozenset(['a', 'abbr', 'acronym', 'address', 'area', 'b',\ncontexto de SATD:trac/util/html.py:723 (escrito há 1091 dias por cboos):\n720|         if hasattr(tag, 'localname'): # in Genshi QName\n721|             tag = tag.localname\n722|         if tag == 'input':\n723|             # TODO (1.5.1) no more Attrs\n724|             if Attrs and isinstance(attrs, Attrs):\n725|                 input_type = attrs.get('type', '').lower()\n726|                 if input_type == 'password':\n\n## trac/web/chrome.py\npapel na rota: provável impacto (apontado pela IA: É onde objetos como href e tag são injetados no contexto dos templates Jinja2. Pode precisar de ajuste ou de verificação de compatibilidade com o Jinja2 2.11.)\nsímbolos que serão tocados: Chrome\ntarifa: 63.2/100 (alta); indicadores 0-1: exposicao=0.99, complexidade=0.91, testes=0.0, conhecimento=0.19, satd=1.0, acoplamento=0.74, impacto=0.53; quadrante: Forte candidato à ação\nevidências:\n- [AUT:trac/web/chrome.py] 3 autor(es) nos últimos 5 anos; rjollos fez 62% dos commits\n- [CC:trac/web/chrome.py::Chrome._render_jinja_template] Chrome._render_jinja_template (linhas 1452-1539, 88 linhas) tem complexidade ciclomática 19\n- [CC:trac/web/chrome.py::Chrome.format_author] Chrome.format_author (linhas 1073-1111, 39 linhas) tem complexidade ciclomática 10\n- [CC:trac/web/chrome.py::Chrome.get_navigation_items] Chrome.get_navigation_items (linhas 917-991, 75 linhas) tem complexidade ciclomática 29\n- [CC:trac/web/chrome.py::Chrome.populate_data] Chrome.populate_data (linhas 1190-1340, 151 linhas) tem complexidade ciclomática 27\n- [CC:trac/web/chrome.py::prevnext_nav] prevnext_nav (linhas 251-283, 33 linhas) tem complexidade ciclomática 11\n- [CHURN:trac/web/chrome.py] 61 commits nos últimos 3 anos (431 no total); mais alterado que 99% dos módulos\n- [DEP:trac/web/chrome.py] importado por 38 módulo(s) do sistema: sample-plugins/workflow/MilestoneOperation.py, trac/about.py, trac/admin/web_ui.py, trac/attachment.py, trac/env.py\n- [IDADE:trac/web/chrome.py] última alteração há 146 dias\n- [SATD:trac/web/chrome.py:1205] comentário FIXME na linha 1205: \"FIXME: use setup data\"\n- [SATD:trac/web/chrome.py:1316] comentário TODO na linha 1316: \"TODO (1.5.1) remove\"\n- [SATD:trac/web/chrome.py:1381] comentário TODO na linha 1381: \"TODO (1.5.1) merge in `load_template`\"\n- [SATD:trac/web/chrome.py:1438] comentário TODO na linha 1438: \"TODO (1.5.1) merge with _render_jinja_template\"\n- [SATD:trac/web/chrome.py:1497] comentário TODO na linha 1497: \"TODO (1.5.1) - have another try at simplifying all this...\"\n- [SATD:trac/web/chrome.py:1513] comentário HACK na linha 1513: \"Hack for supporting Genshi stream filters - TODO (1.5.1) remove\"\n- [SATD:trac/web/chrome.py:1698] comentário TODO na linha 1698: \"TODO (1.5.1) merge with iterable_content\"\n- [SATD:trac/web/chrome.py:1714] comentário TODO na linha 1714: \"Template rendering (legacy Genshi support) - TODO (1.5.1) remove\"\n- [SATD:trac/web/chrome.py:435] comentário TODO na linha 435: \"TODO (1.5.1): del\"\n- [SATD:trac/web/chrome.py:794] comentário TODO na linha 794: \"TODO (1.5.1) reenable\"\n- [SATD:trac/web/chrome.py:890] comentário TODO na linha 890: \"TODO: Possibly, links to 'common/' could use chrome.htdocs_location\"\n- [TAM:trac/web/chrome.py] 1556 linhas de código (sem comentários e linhas em branco)\n- [TESTE:trac/web/chrome.py] 17 arquivo(s) de teste importam este módulo: trac/mimeview/tests/patch.py, trac/mimeview/tests/pygments.py, trac/mimeview/tests/rst.py, trac/mimeview/tests/txtl.py\ncontexto de SATD:trac/web/chrome.py:435 (escrito há 995 dias por rjollos):\n432| \n433|     navigation_contributors = ExtensionPoint(INavigationContributor)\n434|     template_providers = ExtensionPoint(ITemplateProvider)\n435|     stream_filters = ExtensionPoint(ITemplateStreamFilter)  # TODO (1.5.1): del\n436| \n437|     shared_templates_dir = PathOption('inherit', 'templates_dir', '',\n438|         \"\"\"Path to the //shared templates directory//.\ncontexto de SATD:trac/web/chrome.py:794 (escrito há 1091 dias por cboos):\n791|             self.env.templates_dir,\n792|             self.shared_templates_dir,\n793|             # pkg_resources.resource_filename('trac', 'templates'),\n794|             # TODO (1.5.1) reenable\n795|         ])\n796| \n797|     # IWikiSyntaxProvider methods\ncontexto de SATD:trac/web/chrome.py:890 (escrito há 2888 dias por psuter):\n887|         return icon\n888| \n889|     def get_logo_data(self, href, abs_href=None):\n890|         # TODO: Possibly, links to 'common/' could use chrome.htdocs_location\n891|         logo = {}\n892|         logo_src = self.logo_src\n893|         if logo_src:\ncontexto de SATD:trac/web/chrome.py:1205 (escrito há 173 dias por rjollos):\n1202|             d = {}\n1203|         d['trac'] = {\n1204|             'version': self.env.trac_version,\n1205|             'homepage': 'https://trac.edgewall.org/',  # FIXME: use setup data\n1206|         }\n1207| \n1208|         href = req and req.href\ncontexto de SATD:trac/web/chrome.py:1316 (escrito há 1091 dias por cboos):\n1313|             'authorinfo_short': self.authorinfo_short,\n1314|             'format_author': partial(self.format_author, req),\n1315|             'format_emails': self.format_emails,\n1316|             'get_systeminfo': self.env.get_systeminfo,  # TODO (1.5.1) remove\n1317|             'captioned_button': partial(presentation.captioned_button, req),\n1318|             'accesskey': accesskey_attr,\n1319| \ncontexto de SATD:trac/web/chrome.py:1381 (escrito há 1091 dias por cboos):\n1378|         `Environment`s on first use.\n1379| \n1380|         \"\"\"\n1381|         # TODO (1.5.1) merge in `load_template`\n1382|         if not self.jenv:\n1383|             jinja2_dirs = [\n1384|                 pkg_resources.resource_filename('trac', 'templates')\n\n## trac/util/text.py\npapel na rota: provável impacto (apontado pela IA: Centraliza a criação do ambiente Jinja2. Seria o lugar para uma solução genérica caso se opte por tratar o problema no ambiente em vez de em cada classe.)\nsímbolos que serão tocados: jinja2env, jinja2template\ntarifa: 41.1/100 (moderada); indicadores 0-1: exposicao=0.78, complexidade=0.36, testes=0.0, conhecimento=0.47, satd=0.0, acoplamento=0.74, impacto=0.21; quadrante: Reduzir oportunisticamente\nevidências:\n- [AUT:trac/util/text.py] 3 autor(es) nos últimos 5 anos; rjollos fez 79% dos commits\n- [CC:trac/util/text.py::UnicodeTextWrapper._wrap_chunks] UnicodeTextWrapper._wrap_chunks (linhas 607-656, 50 linhas) tem complexidade ciclomática 16\n- [CC:trac/util/text.py::print_table] print_table (linhas 442-516, 75 linhas) tem complexidade ciclomática 26\n- [CC:trac/util/text.py::to_unicode] to_unicode (linhas 91-141, 51 linhas) tem complexidade ciclomática 16\n- [CHURN:trac/util/text.py] 15 commits nos últimos 3 anos (111 no total); mais alterado que 78% dos módulos\n- [DEP:trac/util/text.py] importado por 63 módulo(s) do sistema: sample-plugins/revision_links.py, trac/admin/api.py, trac/admin/console.py, trac/admin/web_ui.py, trac/attachment.py\n- [IDADE:trac/util/text.py] última alteração há 173 dias\n- [TESTE:trac/util/text.py] 10 arquivo(s) de teste importam este módulo: trac/admin/tests/functional.py, trac/db/tests/api.py, trac/tests/functional/better_twill.py, trac/tests/functional/testenv.py\n\n## trac/env.py\npapel na rota: dependente (importa Href de trac/web/href.py)\ntarifa: 57.0/100 (alta); indicadores 0-1: exposicao=0.99, complexidade=0.76, testes=0.0, conhecimento=0.64, satd=0.0, acoplamento=0.74, impacto=0.35; quadrante: Reduzir oportunisticamente\nevidências:\n- [AUT:trac/env.py] 4 autor(es) nos últimos 5 anos; rjollos fez 90% dos commits\n- [CC:trac/env.py::EnvironmentAdmin._do_deploy] EnvironmentAdmin._do_deploy (linhas 946-999, 54 linhas) tem complexidade ciclomática 15\n- [CC:trac/env.py::EnvironmentAdmin._do_hotcopy] EnvironmentAdmin._do_hotcopy (linhas 1001-1051, 51 linhas) tem complexidade ciclomática 10\n- [CC:trac/env.py::open_environment] open_environment (linhas 831-883, 53 linhas) tem complexidade ciclomática 10\n- [CHURN:trac/env.py] 49 commits nos últimos 3 anos (346 no total); mais alterado que 99% dos módulos\n- [DEP:trac/env.py] importado por 2 módulo(s) do sistema: trac/admin/console.py, trac/test.py\n- [IDADE:trac/env.py] última alteração há 173 dias\n- [TESTE:trac/env.py] 5 arquivo(s) de teste importam este módulo: trac/db/tests/sqlite_test.py, trac/tests/env.py, trac/tests/functional/testenv.py, trac/tests/loader.py\n\n## trac/ticket/query.py\npapel na rota: dependente (importa Href de trac/web/href.py)\ntarifa: 67.8/100 (muito alta); indicadores 0-1: exposicao=0.98, complexidade=1.0, testes=0.0, conhecimento=0.28, satd=1.0, acoplamento=0.91, impacto=0.57; quadrante: Forte candidato à ação\nevidências:\n- [AUT:trac/ticket/query.py] 3 autor(es) nos últimos 5 anos; rjollos fez 67% dos commits\n- [CC:trac/ticket/query.py::Query.__init__] Query.__init__ (linhas 68-143, 76 linhas) tem complexidade ciclomática 30\n- [CC:trac/ticket/query.py::Query.get_sql] Query.get_sql (linhas 414-713, 300 linhas) tem complexidade ciclomática 122\n- [CC:trac/ticket/query.py::Query.template_data] Query.template_data (linhas 736-872, 137 linhas) tem complexidade ciclomática 44\n- [CC:trac/ticket/query.py::QueryModule._get_constraints] QueryModule._get_constraints (linhas 1030-1109, 80 linhas) tem complexidade ciclomática 29\n- [CC:trac/ticket/query.py::TicketQueryMacro.expand_macro] TicketQueryMacro.expand_macro (linhas 1382-1547, 166 linhas) tem complexidade ciclomática 37\n- [CHURN:trac/ticket/query.py] 46 commits nos últimos 3 anos (373 no total); mais alterado que 98% dos módulos\n- [COCH:trac/ticket/query.py<->trac/ticket/web_ui.py] trac/ticket/query.py e trac/ticket/web_ui.py mudaram juntos em 96 commits\n- [DEP:trac/ticket/query.py] importado por 3 módulo(s) do sistema: trac/ticket/report.py, trac/ticket/roadmap.py, trac/ticket/web_ui.py\n- [IDADE:trac/ticket/query.py] última alteração há 145 dias\n- [SATD:trac/ticket/query.py:1363] comentário HACK na linha 1363: \"0.10 compatibility hack\"\n- [SATD:trac/ticket/query.py:154] comentário TODO na linha 154: \"i18n TODO - keys will be unicode\"\n- [SATD:trac/ticket/query.py:680] comentário FIXME na linha 680: \"FIXME: This is a somewhat ugly hack.  Can we also have the\"\n- [TAM:trac/ticket/query.py] 1295 linhas de código (sem comentários e linhas em branco)\n- [TESTE:trac/ticket/query.py] 3 arquivo(s) de teste importam este módulo: trac/ticket/tests/query.py, trac/ticket/tests/report.py, trac/ticket/tests/wikisyntax.py\ncontexto de SATD:trac/ticket/query.py:154 (escrito há 3813 dias por cboos):\n151|         kw_arys = ['rows']\n152|         kw_bools = ['desc', 'groupdesc', 'verbose']\n153|         kw_synonyms = {'row': 'rows'}\n154|         # i18n TODO - keys will be unicode\n155|         synonyms = TicketSystem(env).get_field_synonyms()\n156|         constraints = [{}]\n157|         cols = []\ncontexto de SATD:trac/ticket/query.py:680 (escrito há 1834 dias por rjollos):\n677|                 else:\n678|                     col = 'c.' + db.quote(name)\n679|                 desc = ' DESC' if desc else ''\n680|                 # FIXME: This is a somewhat ugly hack.  Can we also have the\n681|                 #        column type for this?  If it's an integer, we do\n682|                 #        first one, if text, we do 'else'\n683|                 if name in custom_fields:\ncontexto de SATD:trac/ticket/query.py:1363 (escrito há 1671 dias por rjollos):\n1360|                 argv.append(arg)\n1361|         clauses = filter(None, clauses)\n1362| \n1363|         if len(argv) > 0 and 'format' not in kwargs:  # 0.10 compatibility hack\n1364|             kwargs['format'] = argv[0]\n1365|         if 'order' not in kwargs:\n1366|             kwargs['order'] = 'id'\n\n## trac/web/api.py\npapel na rota: dependente (importa Href de trac/web/href.py)\ntarifa: 64.4/100 (alta); indicadores 0-1: exposicao=0.97, complexidade=0.73, testes=0.0, conhecimento=0.43, satd=1.0, acoplamento=0.91, impacto=0.54; quadrante: Forte candidato à ação\nevidências:\n- [AUT:trac/web/api.py] 3 autor(es) nos últimos 5 anos; rjollos fez 77% dos commits\n- [CC:trac/web/api.py::Request._parse_arg_list] Request._parse_arg_list (linhas 985-1039, 55 linhas) tem complexidade ciclomática 14\n- [CC:trac/web/api.py::Request.redirect] Request.redirect (linhas 766-803, 38 linhas) tem complexidade ciclomática 10\n- [CC:trac/web/api.py::Request.write] Request.write (linhas 918-956, 39 linhas) tem complexidade ciclomática 10\n- [CHURN:trac/web/api.py] 36 commits nos últimos 3 anos (214 no total); mais alterado que 97% dos módulos\n- [COCH:trac/web/api.py<->trac/web/main.py] trac/web/api.py e trac/web/main.py mudaram juntos em 63 commits\n- [DEP:trac/web/api.py] importado por 24 módulo(s) do sistema: trac/about.py, trac/admin/web_ui.py, trac/mimeview/api.py, trac/mimeview/pygments.py, trac/prefs/web_ui.py\n- [IDADE:trac/web/api.py] última alteração há 168 dias\n- [SATD:trac/web/api.py:1002] comentário FOR NOW na linha 1002: \"requests. We'll keep the pre 2.6 behaviour for now...\"\n- [SATD:trac/web/api.py:780] comentário TEMPORARY na linha 780: \"'Found' -- normal temporary redirect\"\n- [SATD:trac/web/api.py:788] comentário WORKAROUND na linha 788: \"Workaround #10382, IE6-IE9 bug when post and redirect with hash\"\n- [TESTE:trac/web/api.py] 21 arquivo(s) de teste importam este módulo: trac/admin/tests/web_ui.py, trac/mimeview/tests/api.py, trac/notification/tests/prefs.py, trac/prefs/tests/web_ui.py\ncontexto de SATD:trac/web/api.py:780 (escrito há 5076 dias por cmlenz):\n777|         elif self.method == 'POST':\n778|             status = 303 # 'See Other' -- safe to use in response to a POST\n779|         else:\n780|             status = 302 # 'Found' -- normal temporary redirect\n781| \n782|         self.send_response(status)\n783|         if not url.startswith(('http://', 'https://')):\ncontexto de SATD:trac/web/api.py:788 (escrito há 2359 dias por jomae):\n785|             scheme, host = urlparse.urlparse(self.base_url)[:2]\n786|             url = urlparse.urlunparse((scheme, host, url, None, None, None))\n787| \n788|         # Workaround #10382, IE6-IE9 bug when post and redirect with hash\n789|         if status == 303 and '#' in url:\n790|             user_agent = self.environ.get('HTTP_USER_AGENT', '')\n791|             match_trident = self._trident_re.search(user_agent)\ncontexto de SATD:trac/web/api.py:1002 (escrito há 4043 dias por jonas):\n 999| \n1000|         # Python 2.6 introduced a backwards incompatible change for\n1001|         # FieldStorage where QUERY_STRING is no longer ignored for POST\n1002|         # requests. We'll keep the pre 2.6 behaviour for now...\n1003|         if self.method == 'POST':\n1004|             qs_on_post = self.environ.pop('QUERY_STRING', '')\n1005|         try:\n\n<codigo_dos_pontos_de_mudanca>\n### trac/web/href.py :: Href.__call__ (complexidade 18)\n152|     def __call__(self, *args, **kw):\n153|         href = self.base\n154|         params = []\n155| \n156|         def add_param(name, value):\n157|             if isinstance(value, (list, tuple)):\n158|                 for i in [i for i in value if i is not None]:\n159|                     params.append((name, i))\n160|             elif value is not None:\n161|                 params.append((name, value))\n162| \n163|         if args:\n164|             lastp = args[-1]\n165|             if isinstance(lastp, dict):\n166|                 for k, v in lastp.items():\n167|                     add_param(k, v)\n168|                 args = args[:-1]\n169|             elif isinstance(lastp, (list, tuple)):\n170|                 for k, v in lastp:\n171|                     add_param(k, v)\n172|                 args = args[:-1]\n173| \n174|         # build the path\n175|         path = '/'.join(unicode_quote(unicode(arg).strip('/'), self.path_safe)\n176|                         for arg in args if arg is not None)\n177|         if path:\n178|             href += '/' + slashes_re.sub('/', path).lstrip('/')\n179|         elif not href:\n180|             href = '/'\n181| \n182|         # assemble the query string\n183|         for k, v in kw.items():\n184|             add_param(k[:-1] if k.endswith('_') else k, v)\n185|         if params:\n186|             href += '?' + unicode_urlencode(params, self.query_safe)\n187| \n188|         return href\n\n### trac/web/href.py :: Href.__add__ (complexidade 6)\n197|     def __add__(self, rhs):\n198|         if not rhs:\n199|             return self.base or '/'\n200|         if rhs.startswith('?'):\n201|             return (self.base or '/') + \\\n202|                    unicode_quote(rhs, self._printable_safe)\n203|         if not rhs.startswith('/'):\n204|             rhs = '/' + rhs\n205|         return self.base + unicode_quote(rhs, self._printable_safe)\n\n### trac/web/href.py :: Href.__getattr__ (complexidade 2)\n190|     def __getattr__(self, name):\n191|         if name not in self._derived:\n192|             self._derived[name] = lambda *args, **kw: self(name, *args, **kw)\n193|         return self._derived[name]\n</codigo_dos_pontos_de_mudanca>",
+ "resposta": {
+  "leitura_geral": "O defeito nasce de uma condição de projeto em Href: o __getattr__ responde a qualquer nome de atributo. Responde inclusive a marcadores que bibliotecas externas inspecionam, como o 'contextfunction' do Jinja2 2.11, e ainda guarda essas respostas em cache. A correção em si é pequena e fica em três linhas de trac/web/href.py. O juro principal está em não haver teste que renderize Href dentro de um template Jinja2, o que permitiu a regressão passar sem ser notada. Também há risco de o mesmo padrão existir em outras fábricas chamáveis expostas aos templates (ElementFactory em trac/util/html.py), mas o dossiê não mostra esse código. A complexidade alta de Href.__call__ e de chrome.py e os vários TODOs de remoção do Genshi estão fora do caminho desta mudança.",
+  "itens": [
+   {
+    "titulo": "Href.__getattr__ responde a qualquer nome, inclusive marcadores de protocolo de bibliotecas",
+    "arquivo": "trac/web/href.py",
+    "tipo": "Implementação",
+    "condicao": "Href.__getattr__ cria e guarda em cache um lambda para qualquer nome ainda não resolvido, sem distinguir segmentos de URL de atributos especiais ou de marcadores inspecionados por terceiros (contextfunction, evalcontextfunction, environmentfunction, nomes com '_').",
+    "frase_juros": "Isso é uma dívida porque, quando precisamos integrar Href com bibliotecas que inspecionam atributos (Jinja2 2.11, hasattr, copy/pickle), somos obrigados a gastar esforço adicional para diagnosticar comportamentos inesperados e criar exceções caso a caso.",
+    "evidencias": [
+     "DEP:trac/web/href.py",
+     "CHURN:trac/web/href.py"
+    ],
+    "citacoes": [
+     {
+      "arquivo": "trac/web/href.py",
+      "linha": 190,
+      "texto": "    def __getattr__(self, name):"
+     },
+     {
+      "arquivo": "trac/web/href.py",
+      "linha": 191,
+      "texto": "        if name not in self._derived:"
+     },
+     {
+      "arquivo": "trac/web/href.py",
+      "linha": 192,
+      "texto": "            self._derived[name] = lambda *args, **kw: self(name, *args, **kw)"
+     }
+    ],
+    "filtro": {
+     "condicao_tecnica_concreta": true,
+     "torna_mudanca_mais_cara_ou_arriscada": true,
+     "existe_alternativa_melhor": true,
+     "pensar_como_divida_ajuda_a_decidir": true
+    },
+    "juros_nesta_mudanca": "alto",
+    "estrategia": "Reduzir",
+    "momento": "oportunística (durante a mudança)",
+    "acao_recomendada": "No próprio ticket, fazer __getattr__ levantar AttributeError para nomes que começam com '_' e para os marcadores do Jinja2 (contextfunction, evalcontextfunction, environmentfunction), antes de gravar em _derived. Não reescrever a classe.",
+    "como_verificar": "Rodar Template('{{ href() }}').render(href=Href('/trac.cgi')) com Jinja2 2.11 e confirmar que o retorno é '/trac.cgi'. Rodar também hasattr(Href('/x'), 'contextfunction') e confirmar que dá False. Por fim, procurar no código usos de href com nome iniciado por '_' que deixariam de funcionar.",
+    "confianca": "alta"
+   },
+   {
+    "titulo": "Ausência de teste de Href renderizado via Jinja2",
+    "arquivo": "trac/web/href.py",
+    "tipo": "Testes",
+    "condicao": "Existe trac/web/tests/href.py, mas o indicador de testes é 0.0. Nada no dossiê indica um teste que chame Href dentro de um template Jinja2, e por isso a quebra só apareceu em uso real com o Jinja2 2.11.",
+    "frase_juros": "Isso é uma dívida porque, quando precisamos atualizar a versão do Jinja2 ou alterar Href, somos obrigados a gastar esforço adicional com verificação manual e com regressões descobertas em produção.",
+    "evidencias": [
+     "TESTE:trac/web/href.py"
+    ],
+    "citacoes": [
+     {
+      "arquivo": "trac/web/href.py",
+      "linha": 193,
+      "texto": "        return self._derived[name]"
+     }
+    ],
+    "filtro": {
+     "condicao_tecnica_concreta": true,
+     "torna_mudanca_mais_cara_ou_arriscada": true,
+     "existe_alternativa_melhor": true,
+     "pensar_como_divida_ajuda_a_decidir": true
+    },
+    "juros_nesta_mudanca": "médio",
+    "estrategia": "Eliminar",
+    "momento": "refatoração preparatória (antes da mudança)",
+    "acao_recomendada": "Adicionar a trac/web/tests/href.py um teste que renderize '{{ href() }}' e '{{ href.ticket(1) }}' com jinja2.Template e compare as URLs. Ele deve falhar antes da correção e passar depois.",
+    "como_verificar": "Ler trac/web/tests/href.py e trac/web/tests/chrome.py e confirmar que não há render Jinja2 de href. Depois, rodar o novo teste com Jinja2 2.11 antes da correção e ver que ele falha.",
+    "confianca": "média"
+   },
+   {
+    "titulo": "Montagem do contexto dos templates concentrada em populate_data, longo e complexo",
+    "arquivo": "trac/web/chrome.py",
+    "tipo": "Implementação",
+    "condicao": "Chrome.populate_data (151 linhas, CC 27) injeta no contexto Jinja2 dezenas de objetos chamáveis (href, partials etc.). Para saber quais deles têm __getattr__ permissivo, é preciso ler a função inteira.",
+    "frase_juros": "Isso é uma dívida porque, quando precisamos auditar quais objetos chamáveis chegam aos templates, somos obrigados a gastar esforço adicional percorrendo uma função longa e de alto churn.",
+    "evidencias": [
+     "CC:trac/web/chrome.py::Chrome.populate_data",
+     "CHURN:trac/web/chrome.py"
+    ],
+    "citacoes": [
+     {
+      "arquivo": "trac/web/chrome.py",
+      "linha": 1208,
+      "texto": "        href = req and req.href"
+     },
+     {
+      "arquivo": "trac/web/chrome.py",
+      "linha": 1317,
+      "texto": "            'captioned_button': partial(presentation.captioned_button, req),"
+     }
+    ],
+    "filtro": {
+     "condicao_tecnica_concreta": true,
+     "torna_mudanca_mais_cara_ou_arriscada": true,
+     "existe_alternativa_melhor": true,
+     "pensar_como_divida_ajuda_a_decidir": true
+    },
+    "juros_nesta_mudanca": "baixo",
+    "estrategia": "Aceitar",
+    "momento": "não tratar agora",
+    "acao_recomendada": "Usar populate_data apenas como lista de verificação: identificar os objetos chamáveis com __getattr__ expostos (href, abs_href, tag) e aplicar a mesma proteção. Não refatorar a função neste ticket.",
+    "como_verificar": "Listar as chaves do dicionário retornado por populate_data e checar quais valores definem __getattr__.",
+    "confianca": "média"
+   }
+  ],
+  "descartados": [
+   {
+    "evidencia": "CC:trac/web/href.py::Href.__call__",
+    "motivo": "A complexidade de __call__ não é tocada pela correção, que fica em __getattr__."
+   },
+   {
+    "evidencia": "AUT:trac/web/href.py",
+    "motivo": "Haver um único autor (rjollos) é concentração de conhecimento, mas o autor está ativo e a correção é local. Não encarece este ticket."
+   },
+   {
+    "evidencia": "SATD:trac/web/chrome.py:1513",
+    "motivo": "O hack de stream filters do Genshi não participa da chamada de objetos pelo Jinja2."
+   },
+   {
+    "evidencia": "CC:trac/web/chrome.py::Chrome._render_jinja_template",
+    "motivo": "Só seria tocado numa solução genérica no ambiente, que não é necessária."
+   },
+   {
+    "evidencia": "SATD:trac/util/html.py:723",
+    "motivo": "O TODO sobre Attrs no sanitizador não tem relação com __getattr__ nem com templates."
+   },
+   {
+    "evidencia": "SATD:trac/util/html.py:530",
+    "motivo": "O TODO sobre a lista de tags seguras não tem relação com a mudança."
+   },
+   {
+    "evidencia": "CC:trac/ticket/query.py::Query.get_sql",
+    "motivo": "query.py só importa Href. A complexidade de get_sql não é afetada."
+   },
+   {
+    "evidencia": "SATD:trac/web/api.py:1002",
+    "motivo": "O comportamento de FieldStorage não tem relação com a renderização Jinja2."
+   },
+   {
+    "evidencia": "CC:trac/util/text.py::print_table",
+    "motivo": "A função não é tocada. A solução genérica em jinja2env não é necessária."
+   },
+   {
+    "evidencia": "CC:trac/env.py::EnvironmentAdmin._do_deploy",
+    "motivo": "env.py apenas usa Href. A correção não altera a interface pública."
+   }
+  ],
+  "testes_de_caracterizacao": [
+   {
+    "arquivo_alvo": "trac/web/href.py",
+    "comportamento_a_fixar": "Href('/trac.cgi')() == '/trac.cgi'; href.ticket(1) == '/trac.cgi/ticket/1'; href('a', b=1) gera a query string; href + '?x' gera a URL correta.",
+    "motivo": "Garantir que a restrição em __getattr__ não quebre a navegação por atributos usada em todo o sistema."
+   },
+   {
+    "arquivo_alvo": "trac/web/href.py",
+    "comportamento_a_fixar": "jinja2.Template('{{ href() }}{{ href.wiki(\"Start\") }}').render(href=Href('/trac.cgi')) retorna URLs sem o Context embutido.",
+    "motivo": "Reproduzir o defeito do ticket e proteger contra regressões em futuras versões do Jinja2."
+   },
+   {
+    "arquivo_alvo": "trac/util/html.py",
+    "comportamento_a_fixar": "Renderizar '{{ tag.a(\"x\", href=\"/y\") }}' num Template Jinja2 2.11 e fixar a saída.",
+    "motivo": "Verificar se ElementFactory tem o mesmo problema. O dossiê não mostra o código dessa classe."
+   }
+  ],
+  "perguntas_para_quem_conhece": [
+   {
+    "pergunta": "Preferem a correção pontual em Href (e em outras classes) ou uma proteção genérica no ambiente criado por jinja2env?",
+    "para_quem": "rjollos",
+    "evidencia": "AUT:trac/web/href.py"
+   },
+   {
+    "pergunta": "ElementFactory/XMLElementFactory (tag, html) também implementam __getattr__ permissivo e são chamadas diretamente nos templates?",
+    "para_quem": "rjollos / cboos",
+    "evidencia": "AUT:trac/util/html.py"
+   },
+   {
+    "pergunta": "Algum plugin ou trecho do código depende de href._algo ou de nomes com '_' como segmento de URL, o que quebraria se esses nomes passassem a levantar AttributeError?",
+    "para_quem": "rjollos",
+    "evidencia": "DEP:trac/web/href.py"
+   },
+   {
+    "pergunta": "A versão do Jinja2 em setup.py deve ser restringida ou ampliada para 2.11 após a correção?",
+    "para_quem": "rjollos",
+    "evidencia": "TESTE:trac/web/href.py"
+   }
+  ],
+  "riscos_da_mudanca": [
+   "Bloquear nomes com '_' em __getattr__ pode quebrar URLs de plugins que usam segmentos com sublinhado inicial via atributo.",
+   "Outros objetos chamáveis com __getattr__ expostos nos templates (tag, html, objetos de tradução) podem continuar recebendo o Context. O dossiê não mostra o código deles.",
+   "Versões futuras do Jinja2 (3.x renomeia os marcadores para pass_context etc.) podem introduzir novos atributos inspecionados. Uma lista fixa de nomes envelhece."
+  ]
+ }
+}

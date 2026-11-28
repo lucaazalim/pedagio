@@ -1,0 +1,229 @@
+{
+ "meta": {
+  "etapa": "diagnosticar",
+  "modelo": "claude-opus-5-5",
+  "esforco": "medium",
+  "tokens_entrada": 9982,
+  "tokens_saida": 5132,
+  "custo_usd": 0.1426,
+  "segundos": 43.0,
+  "quando": "2026-11-28 11:16:29"
+ },
+ "sistema": "Você é um engenheiro de software experiente em manutenção de sistemas legados e em\ngestão de dívida técnica. Alguém vai fazer a mudança descrita no pedido. A ferramenta já\ntraçou a rota dessa mudança pelo código (os arquivos que provavelmente serão tocados ou\nafetados) e montou um dossiê de evidências objetivas sobre cada arquivo.\n\nSua tarefa é dizer quais dívidas técnicas vão cobrar juros NESTA mudança: que condição\ntécnica vai tornar este trabalho específico mais caro, lento ou arriscado, e o que fazer.\n\nConceitos que você deve aplicar:\n- Dívida técnica é uma condição técnica que compromete a capacidade de evolução. Não é bug,\n  não é trabalho pendente e não é qualquer code smell. Juros são o esforço adicional para\n  entender, modificar ou evoluir o sistema enquanto a dívida permanece.\n- Passe cada item pelo filtro: existe uma condição técnica concreta? Ela torna alguma mudança\n  futura mais difícil, cara ou arriscada? Existe alternativa tecnicamente melhor? Pensar nisso\n  como dívida ajuda a decidir? Itens que não passam vão para \"descartados\".\n- Tipos: Requisitos, Arquitetura, Implementação, Testes, Documentação, Implantação,\n  Social/Conhecimento.\n- Estratégias: Eliminar, Reduzir, Mitigar, Aceitar, Postergar. Momento: refatoração\n  preparatória antes da mudança, oportunística durante, registrar e tratar depois, ou não\n  tratar agora. Seja proporcional: não proponha reescrever o sistema para atender um ticket.\n- Uma métrica é uma lente, não um diagnóstico. Complexidade alta num trecho que esta mudança\n  não toca não cobra juros agora.\n\nRegras de evidência (obrigatórias):\n- Em \"evidencias\", use apenas IDs que aparecem no dossiê, copiados exatamente.\n- Em \"citacoes\", copie exatamente linhas de código mostradas no dossiê, com o arquivo e o\n  número da linha que aparece antes do \"|\". Não cite linhas que não estão no dossiê.\n- Um mesmo ID de evidência não pode sustentar um item e, ao mesmo tempo, estar em \"descartados\".\n- Se uma conclusão depende de algo que o dossiê não mostra, diga isso e baixe a confiança.\n- Escreva em português do Brasil, de forma direta.",
+ "usuario": "<pedido_de_mudanca>\nTicket #13129 do Trac (defect, componente version control)\n\nResumo: trac-admin resync leaks memory\n\nI am using a trac installation 1.2.3 version. Was installed via easy_install\r\n\r\n\r\n{{{\r\nsubversion-python27 Version: 1.9.7\r\npython27-psycopg2   Version: 2.5.1\r\nsubversion          Version: 1.9.7\r\n}}}\r\n\r\n\r\nI'm trying to run a resync in our environment. Unfortunately this fails apparently due to running out of memory. The repository our project uses has over 100k revisions, and my estimation is that trac-admin resync leaks about 40 MB of memory per 1000 revisions. But after 90K revisions he used all 8 gigabytes of RAM.\r\n\r\n\r\n{{{\r\n-bash: fork: Cannot allocate memory\r\n}}}\r\n\r\n{{{\r\nPID   USER     PR NI VIRT  RES  SHR  S %CPU %MEM TIME+    COMMAND\r\n401   root     20 0  0     0      0  D 8.3  0.0  0:02.91  kswapd0\r\n10228 root     30 10 7804m 7.0g 1168 D 3.6  93.7 11:59.68 trac-admin\r\n9736  postgres 20 0  328m  133m 132m S 0.7  1.7  0:00.56  postmaster\r\n}}}\r\n\r\n\r\nWe are using a postgres 9.6 backend.\n</pedido_de_mudanca>\n\n<leitura_da_etapa_1>\nResumo: Corrigir o vazamento de memória do comando 'trac-admin resync' ao ressincronizar repositórios Subversion muito grandes (mais de 100 mil revisões), que esgota a RAM do servidor.\nTipo de manutenção: corretiva\nIncertezas: O mapa não mostra os símbolos de svn_fs.py nem de cache.py, então não dá para apontar as funções exatas, como o uso de Pool ou o sync.; Não se sabe se o vazamento vem das bindings SWIG do Subversion 1.9.7 ou do código Python do Trac.; O backend PostgreSQL (trac/db/postgres_backend.py) poderia acumular cursores ou resultados durante a transação longa, mas isso parece menos provável.\n</leitura_da_etapa_1>\n\n## tracopt/versioncontrol/svn/svn_fs.py\npapel na rota: ponto de mudança (apontado pela IA: É o backend Subversion, que usa pools de memória das bindings SWIG. Pools não liberados (ou caches crescentes) ao obter changesets e mudanças por revisão são a causa mais provável de um vazamento proporcional ao número de revisões.)\ntarifa: 61.9/100 (alta); indicadores 0-1: exposicao=0.93, complexidade=0.52, testes=0.5, conhecimento=0.09, satd=1.0, acoplamento=0.69, impacto=0.53; quadrante: Forte candidato à ação\nevidências:\n- [AUT:tracopt/versioncontrol/svn/svn_fs.py] 2 autor(es) nos últimos 5 anos; jomae fez 56% dos commits\n- [CHURN:tracopt/versioncontrol/svn/svn_fs.py] 5 commits nos últimos 3 anos (31 no total); mais alterado que 93% dos módulos\n- [DEP:tracopt/versioncontrol/svn/svn_fs.py] importado por 1 módulo(s) do sistema: tracopt/versioncontrol/svn/svn_prop.py\n- [IDADE:tracopt/versioncontrol/svn/svn_fs.py] última alteração há 377 dias\n- [SATD:tracopt/versioncontrol/svn/svn_fs.py:473] comentário TODO na linha 473: \"no right (TODO: use a specific Exception)\"\n- [SATD:tracopt/versioncontrol/svn/svn_fs.py:616] comentário FIXME na linha 616: \"FIXME optimize for non-scoped\"\n- [SATD:tracopt/versioncontrol/svn/svn_fs.py:799] comentário TODO na linha 799: \"TODO: check node id\"\n- [SATD:tracopt/versioncontrol/svn/svn_fs.py:882] comentário FIXME na linha 882: \"# FIXME: redo it with fs.node_history\"\n- [TAM:tracopt/versioncontrol/svn/svn_fs.py] 1084 linhas de código (sem comentários e linhas em branco)\n- [TESTE:tracopt/versioncontrol/svn/svn_fs.py] 1 arquivo(s) de teste importam este módulo: tracopt/versioncontrol/svn/tests/svn_fs.py\ncontexto de SATD:tracopt/versioncontrol/svn/svn_fs.py:473 (escrito há 3256 dias por rblank):\n470|                                        embedded_numbers(n.path.lower())):\n471|                         if node.kind == Node.DIRECTORY:\n472|                             yield node\n473|                 except Exception: # no right (TODO: use a specific Exception)\n474|                     pass\n475|             else:\n476|                 try:\ncontexto de SATD:tracopt/versioncontrol/svn/svn_fs.py:616 (escrito há 3256 dias por rblank):\n613|         \"\"\"Return revision immediately preceeding `rev`, eventually below\n614|         given `path` or globally.\n615|         \"\"\"\n616|         # FIXME optimize for non-scoped\n617|         rev = self.normalize_rev(rev)\n618|         return self._previous_rev(rev, path)\n619| \ncontexto de SATD:tracopt/versioncontrol/svn/svn_fs.py:799 (escrito há 3256 dias por rblank):\n796|             self.created_path = _path_within_scope(self.scope, cp)\n797|         else:\n798|             self.created_rev, self.created_path = rev, path\n799|         # TODO: check node id\n800|         Node.__init__(self, repos, path, rev, _kindmap[node_type])\n801| \n802|     def get_content(self):\ncontexto de SATD:tracopt/versioncontrol/svn/svn_fs.py:882 (escrito há 3256 dias por rblank):\n879|         return annotations\n880| \n881| #    def get_previous(self):\n882| #        # FIXME: redo it with fs.node_history\n883| \n884|     def get_properties(self):\n885|         \"\"\"Return `dict` of node properties at current revision.\nimports do módulo:\n50| from __future__ import with_statement\n51| \n52| import os.path\n53| import re\n54| import weakref\n55| import posixpath\n56| from urllib import quote\n57| \n58| from trac.config import ListOption, ChoiceOption\n59| from trac.core import *\n60| from trac.env import ISystemInfoProvider\n61| from trac.versioncontrol import Changeset, Node, Repository, \\\n62|                                 IRepositoryConnector, InvalidRepository, \\\n63|                                 NoSuchChangeset, NoSuchNode\n64| from trac.versioncontrol.cache import CachedRepository\n65| from trac.util import embedded_numbers\n66| from trac.util.concurrency import threading\n67| from trac.util.text import exception_to_unicode, to_unicode, to_utf8\n68| from trac.util.translation import _\n69| from trac.util.datefmt import from_utimestamp, to_datetime, utc\n70| from trac.web.href import Href\n71| \n72| \n73| application_pool = None\n74| application_pool_lock = threading.Lock()\n75| \n76| \n77| def _import_svn():\n78|     global fs, repos, core, delta, _kindmap, _svn_uri_canonicalize\n79|     from svn import fs, repos, core, delta\n\n## trac/versioncontrol/cache.py\npapel na rota: ponto de mudança (apontado pela IA: Contém o laço de sincronização do cache de repositório, que percorre todas as revisões. Referências mantidas entre iterações ou objetos de changeset acumulados podem causar o vazamento.)\ntarifa: 61.0/100 (alta); indicadores 0-1: exposicao=0.84, complexidade=0.52, testes=0.5, conhecimento=0.27, satd=0.67, acoplamento=0.88, impacto=0.49; quadrante: Forte candidato à ação\nevidências:\n- [AUT:trac/versioncontrol/cache.py] 2 autor(es) nos últimos 5 anos; rjollos fez 67% dos commits\n- [CHURN:trac/versioncontrol/cache.py] 4 commits nos últimos 3 anos (139 no total); mais alterado que 84% dos módulos\n- [COCH:trac/versioncontrol/api.py<->trac/versioncontrol/cache.py] trac/versioncontrol/api.py e trac/versioncontrol/cache.py mudaram juntos em 30 commits\n- [DEP:trac/versioncontrol/cache.py] importado por 0 módulo(s) do sistema\n- [IDADE:trac/versioncontrol/cache.py] última alteração há 377 dias\n- [SATD:trac/versioncontrol/cache.py:156] comentário UGLY na linha 156: \"Ugly hack needed because doing that everytime in\"\n- [SATD:trac/versioncontrol/cache.py:208] comentário FIXME na linha 208: \"FIXME: This aborts a containing transaction\"\n- [TESTE:trac/versioncontrol/cache.py] 1 arquivo(s) de teste importam este módulo: trac/versioncontrol/tests/cache.py\ncontexto de SATD:trac/versioncontrol/cache.py:156 (escrito há 3052 dias por rblank):\n153|             else:\n154|                 try:\n155|                     next_youngest = self.repos.oldest_rev\n156|                     # Ugly hack needed because doing that everytime in\n157|                     # oldest_rev suffers from horrendeous performance (#5213)\n158|                     if self.repos.scope != '/' and not \\\n159|                             self.repos.has_node('/', next_youngest):\ncontexto de SATD:trac/versioncontrol/cache.py:208 (escrito há 4066 dias por rblank):\n205|                         # process/thread, keep ''previous'' notion of\n206|                         # 'youngest'\n207|                         self.repos.clear(youngest_rev=youngest)\n208|                         # FIXME: This aborts a containing transaction\n209|                         db.rollback()\n210|                         return\n211| \nimports do módulo:\n17| from __future__ import with_statement\n18| \n19| import os\n20| \n21| from trac.cache import cached\n22| from trac.core import TracError\n23| from trac.util.datefmt import from_utimestamp, to_utimestamp\n24| from trac.util.translation import _\n25| from trac.versioncontrol import Changeset, Node, Repository, NoSuchChangeset\n\n## trac/versioncontrol/admin.py\npapel na rota: provável impacto (apontado pela IA: Implementa os comandos 'repository resync' e 'sync' do trac-admin, que chamam a sincronização. Pode precisar de ajuste na forma de invocar o laço ou no tratamento do repositório.)\ntarifa: 63.7/100 (alta); indicadores 0-1: exposicao=0.84, complexidade=0.52, testes=0.5, conhecimento=0.9, satd=0.0, acoplamento=0.88, impacto=0.48; quadrante: Forte candidato à ação\nevidências:\n- [AUT:trac/versioncontrol/admin.py] 1 autor(es) nos últimos 5 anos; rjollos fez 100% dos commits\n- [CHURN:trac/versioncontrol/admin.py] 4 commits nos últimos 3 anos (62 no total); mais alterado que 84% dos módulos\n- [COCH:trac/versioncontrol/admin.py<->trac/versioncontrol/api.py] trac/versioncontrol/admin.py e trac/versioncontrol/api.py mudaram juntos em 20 commits\n- [DEP:trac/versioncontrol/admin.py] importado por 0 módulo(s) do sistema\n- [IDADE:trac/versioncontrol/admin.py] última alteração há 377 dias\n- [TESTE:trac/versioncontrol/admin.py] 1 arquivo(s) de teste importam este módulo: trac/versioncontrol/tests/admin.py\n\n## trac/versioncontrol/api.py\npapel na rota: provável impacto (apontado pela IA: Define o RepositoryManager e as interfaces de Repository/Changeset. Pode ser afetado se o ciclo de vida dos objetos de repositório for alterado.)\ntarifa: 55.1/100 (alta); indicadores 0-1: exposicao=0.84, complexidade=0.52, testes=0.0, conhecimento=0.9, satd=0.33, acoplamento=0.69, impacto=0.44; quadrante: Reduzir oportunisticamente\nevidências:\n- [AUT:trac/versioncontrol/api.py] 1 autor(es) nos últimos 5 anos; rjollos fez 100% dos commits\n- [CHURN:trac/versioncontrol/api.py] 4 commits nos últimos 3 anos (189 no total); mais alterado que 84% dos módulos\n- [DEP:trac/versioncontrol/api.py] importado por 3 módulo(s) do sistema: sample-plugins/revision_links.py, trac/versioncontrol/__init__.py, tracopt/versioncontrol/svn/svn_prop.py\n- [IDADE:trac/versioncontrol/api.py] última alteração há 377 dias\n- [SATD:trac/versioncontrol/api.py:686] comentário FIXME na linha 686: \"FIXME: trac-admin doesn't reload the environment\"\n- [TAM:trac/versioncontrol/api.py] 1008 linhas de código (sem comentários e linhas em branco)\n- [TESTE:trac/versioncontrol/api.py] 6 arquivo(s) de teste importam este módulo: trac/versioncontrol/tests/admin.py, trac/versioncontrol/tests/svn_authz.py, trac/versioncontrol/web_ui/tests/wikisyntax.py, tracopt/ticket/tests/commit_updater.py\ncontexto de SATD:trac/versioncontrol/api.py:686 (escrito há 4445 dias por cboos):\n683|     def reload_repositories(self):\n684|         \"\"\"Reload the repositories from the providers.\"\"\"\n685|         with self._lock:\n686|             # FIXME: trac-admin doesn't reload the environment\n687|             self._cache = {}\n688|             self._all_repositories = None\n689|         self.config.touch()     # Force environment reload\n\n## trac/versioncontrol/svn_fs.py\npapel na rota: vizinho histórico (mudou junto com trac/versioncontrol/cache.py em 48 commits (34% das mudanças de trac/versioncontrol/cache.py))\ntarifa: 75.1/100 (muito alta); indicadores 0-1: exposicao=0.84, complexidade=0.52, testes=1.0, conhecimento=0.9, satd=0.33, acoplamento=0.69, impacto=0.69; quadrante: Forte candidato à ação\nevidências:\n- [AUT:trac/versioncontrol/svn_fs.py] 1 autor(es) nos últimos 5 anos; rjollos fez 100% dos commits\n- [CHURN:trac/versioncontrol/svn_fs.py] 4 commits nos últimos 3 anos (205 no total); mais alterado que 84% dos módulos\n- [COCH:trac/versioncontrol/cache.py<->trac/versioncontrol/svn_fs.py] trac/versioncontrol/cache.py e trac/versioncontrol/svn_fs.py mudaram juntos em 48 commits\n- [DEP:trac/versioncontrol/svn_fs.py] importado por 0 módulo(s) do sistema\n- [IDADE:trac/versioncontrol/svn_fs.py] última alteração há 377 dias\n- [SATD:trac/versioncontrol/svn_fs.py:17] comentário BACKWARD COMPATIBILITY na linha 17: \"This module is a stub provided for backward compatibility. The svn_fs\"\n- [TESTE:trac/versioncontrol/svn_fs.py] nenhum arquivo de teste importa este módulo diretamente\ncontexto de SATD:trac/versioncontrol/svn_fs.py:17 (escrito há 3256 dias por rblank):\n14| from trac.util import import_namespace\n15| import_namespace(globals(), 'tracopt.versioncontrol.svn.svn_fs')\n16| \n17| # This module is a stub provided for backward compatibility. The svn_fs\n18| # module has been moved to tracopt.versioncontrol.svn. Please update your\n19| # code to use the new location.",
+ "resposta": {
+  "leitura_geral": "A correção vai mexer no gerenciamento de memória entre o laço de sincronização (trac/versioncontrol/cache.py) e o backend Subversion (tracopt/versioncontrol/svn/svn_fs.py). Esse backend depende de pools das bindings SWIG e de um pool global de aplicação. O dossiê não mostra o laço de sync nem o uso de Pool, então a causa exata ainda precisa ser localizada. Não há nenhuma evidência de teste que meça o crescimento de memória por revisão, o que torna arriscado confirmar a correção. O conhecimento sobre esses módulos está concentrado em poucas pessoas (jomae e rjollos).",
+  "itens": [
+   {
+    "titulo": "Gestão manual de pools SWIG com pool global de aplicação no backend SVN",
+    "arquivo": "tracopt/versioncontrol/svn/svn_fs.py",
+    "tipo": "Implementação",
+    "condicao": "O backend mantém um pool de memória global (application_pool) e depende da criação e liberação manual de subpools das bindings SWIG do Subversion. Alocações feitas por revisão em um pool de vida longa crescem sem limite durante um resync de mais de 100 mil revisões.",
+    "frase_juros": "Isso é uma dívida porque, quando precisamos iterar sobre muitas revisões (resync), somos obrigados a gastar esforço adicional com rastrear manualmente em qual pool cada objeto SWIG foi alocado e quando ele é destruído.",
+    "evidencias": [
+     "TAM:tracopt/versioncontrol/svn/svn_fs.py",
+     "CHURN:tracopt/versioncontrol/svn/svn_fs.py"
+    ],
+    "citacoes": [
+     {
+      "arquivo": "tracopt/versioncontrol/svn/svn_fs.py",
+      "linha": 73,
+      "texto": "application_pool = None"
+     },
+     {
+      "arquivo": "tracopt/versioncontrol/svn/svn_fs.py",
+      "linha": 74,
+      "texto": "application_pool_lock = threading.Lock()"
+     },
+     {
+      "arquivo": "tracopt/versioncontrol/svn/svn_fs.py",
+      "linha": 54,
+      "texto": "import weakref"
+     }
+    ],
+    "filtro": {
+     "condicao_tecnica_concreta": true,
+     "torna_mudanca_mais_cara_ou_arriscada": true,
+     "existe_alternativa_melhor": true,
+     "pensar_como_divida_ajuda_a_decidir": true
+    },
+    "juros_nesta_mudanca": "alto",
+    "estrategia": "Reduzir",
+    "momento": "oportunística (durante a mudança)",
+    "acao_recomendada": "Localizar onde get_changeset/get_changes alocam objetos SWIG. Garantir que cada revisão use um subpool próprio, destruído ou limpo ao fim da iteração, sem ampliar o escopo para reescrever o backend.",
+    "como_verificar": "Rodar resync num repositório sintético com alguns milhares de revisões e medir o RSS a cada 1000 revisões. Se o crescimento sumir ao liberar o subpool por revisão, o diagnóstico se confirma. Se persistir, o vazamento está em outro ponto (bindings 1.9.7 ou cache.py). O dossiê não mostra o uso de Pool, por isso a confiança é média.",
+    "confianca": "média"
+   },
+   {
+    "titulo": "Controle de transação frágil no laço de sync do cache",
+    "arquivo": "trac/versioncontrol/cache.py",
+    "tipo": "Implementação",
+    "condicao": "O sync faz rollback interno que aborta uma transação contida, como o próprio FIXME admite. Isso indica que o escopo transacional do laço não está bem delimitado. Uma transação longa durante o resync pode reter objetos, e corrigi-la exige cuidado para não quebrar esse comportamento.",
+    "frase_juros": "Isso é uma dívida porque, quando precisamos mudar a forma como o laço de sync processa e confirma revisões, somos obrigados a gastar esforço adicional com entender os limites de transação e os efeitos colaterais do rollback embutido.",
+    "evidencias": [
+     "SATD:trac/versioncontrol/cache.py:208",
+     "COCH:trac/versioncontrol/api.py<->trac/versioncontrol/cache.py"
+    ],
+    "citacoes": [
+     {
+      "arquivo": "trac/versioncontrol/cache.py",
+      "linha": 208,
+      "texto": "# FIXME: This aborts a containing transaction"
+     },
+     {
+      "arquivo": "trac/versioncontrol/cache.py",
+      "linha": 209,
+      "texto": "db.rollback()"
+     }
+    ],
+    "filtro": {
+     "condicao_tecnica_concreta": true,
+     "torna_mudanca_mais_cara_ou_arriscada": true,
+     "existe_alternativa_melhor": true,
+     "pensar_como_divida_ajuda_a_decidir": true
+    },
+    "juros_nesta_mudanca": "médio",
+    "estrategia": "Mitigar",
+    "momento": "oportunística (durante a mudança)",
+    "acao_recomendada": "Ao revisar o laço de sync, verificar se as referências a changesets são descartadas a cada iteração e se as revisões são confirmadas em lotes. Não alterar a semântica do rollback sem teste específico.",
+    "como_verificar": "Ler o corpo de sync() (não mostrado no dossiê) e checar se objetos de changeset ou listas crescem entre iterações. Medir a memória com o backend SVN substituído por um mock.",
+    "confianca": "baixa"
+   },
+   {
+    "titulo": "Ausência de teste que detecte crescimento de memória no resync",
+    "arquivo": "tracopt/versioncontrol/svn/tests/svn_fs.py",
+    "tipo": "Testes",
+    "condicao": "Existem testes funcionais para svn_fs e cache, mas nada indica um teste que verifique a liberação de memória ou de pools ao percorrer muitas revisões.",
+    "frase_juros": "Isso é uma dívida porque, quando precisamos corrigir ou alterar o uso de pools no backend, somos obrigados a gastar esforço adicional com verificação manual e de longa duração em repositórios grandes.",
+    "evidencias": [
+     "TESTE:tracopt/versioncontrol/svn/svn_fs.py",
+     "TESTE:trac/versioncontrol/cache.py"
+    ],
+    "citacoes": [
+     {
+      "arquivo": "tracopt/versioncontrol/svn/svn_fs.py",
+      "linha": 79,
+      "texto": "from svn import fs, repos, core, delta"
+     }
+    ],
+    "filtro": {
+     "condicao_tecnica_concreta": true,
+     "torna_mudanca_mais_cara_ou_arriscada": true,
+     "existe_alternativa_melhor": true,
+     "pensar_como_divida_ajuda_a_decidir": true
+    },
+    "juros_nesta_mudanca": "médio",
+    "estrategia": "Reduzir",
+    "momento": "refatoração preparatória (antes da mudança)",
+    "acao_recomendada": "Antes da correção, criar um teste ou script que execute sync em um repositório de teste e compare a memória (ou a contagem de objetos/pools) entre lotes de revisões.",
+    "como_verificar": "Inspecionar tracopt/versioncontrol/svn/tests/svn_fs.py e trac/versioncontrol/tests/cache.py em busca de verificações de memória. O conteúdo deles não aparece no dossiê.",
+    "confianca": "média"
+   },
+   {
+    "titulo": "Conhecimento concentrado nos módulos de versionamento",
+    "arquivo": "tracopt/versioncontrol/svn/svn_fs.py",
+    "tipo": "Social/Conhecimento",
+    "condicao": "jomae fez 56% dos commits de svn_fs.py. rjollos fez 100% dos commits de admin.py e api.py e 67% dos de cache.py nos últimos 5 anos.",
+    "frase_juros": "Isso é uma dívida porque, quando precisamos entender o ciclo de vida dos pools e do sync, somos obrigados a gastar esforço adicional com depender da disponibilidade de uma ou duas pessoas.",
+    "evidencias": [
+     "AUT:tracopt/versioncontrol/svn/svn_fs.py",
+     "AUT:trac/versioncontrol/cache.py",
+     "AUT:trac/versioncontrol/admin.py"
+    ],
+    "citacoes": [
+     {
+      "arquivo": "tracopt/versioncontrol/svn/svn_fs.py",
+      "linha": 73,
+      "texto": "application_pool = None"
+     }
+    ],
+    "filtro": {
+     "condicao_tecnica_concreta": true,
+     "torna_mudanca_mais_cara_ou_arriscada": true,
+     "existe_alternativa_melhor": true,
+     "pensar_como_divida_ajuda_a_decidir": true
+    },
+    "juros_nesta_mudanca": "baixo",
+    "estrategia": "Mitigar",
+    "momento": "oportunística (durante a mudança)",
+    "acao_recomendada": "Pedir revisão da correção a jomae (backend SVN) e rjollos (cache/admin). Registrar no commit e em comentários a regra de uso de pools.",
+    "como_verificar": "Consultar o histórico (git log/blame) dos arquivos e confirmar quem ainda está ativo.",
+    "confianca": "alta"
+   }
+  ],
+  "descartados": [
+   {
+    "evidencia": "SATD:tracopt/versioncontrol/svn/svn_fs.py:473",
+    "motivo": "Captura genérica de exceção na listagem de diretórios; não fica no caminho do resync."
+   },
+   {
+    "evidencia": "SATD:tracopt/versioncontrol/svn/svn_fs.py:616",
+    "motivo": "Otimização de previous_rev; é questão de desempenho e não se relaciona ao vazamento."
+   },
+   {
+    "evidencia": "SATD:tracopt/versioncontrol/svn/svn_fs.py:799",
+    "motivo": "Checagem de node id na construção de nós; não afeta a memória do sync."
+   },
+   {
+    "evidencia": "SATD:tracopt/versioncontrol/svn/svn_fs.py:882",
+    "motivo": "Código comentado de get_previous; não é executado."
+   },
+   {
+    "evidencia": "SATD:trac/versioncontrol/cache.py:156",
+    "motivo": "Hack de oldest_rev executado uma vez no início do sync; não cresce por revisão."
+   },
+   {
+    "evidencia": "SATD:trac/versioncontrol/api.py:686",
+    "motivo": "Recarga de ambiente no trac-admin; não tem relação com o consumo de memória por revisão."
+   },
+   {
+    "evidencia": "SATD:trac/versioncontrol/svn_fs.py:17",
+    "motivo": "Stub de compatibilidade que só reexporta o módulo novo; não será tocado."
+   },
+   {
+    "evidencia": "TESTE:trac/versioncontrol/svn_fs.py",
+    "motivo": "Stub sem lógica; a falta de testes nele não cobra juros."
+   }
+  ],
+  "testes_de_caracterizacao": [
+   {
+    "arquivo_alvo": "trac/versioncontrol/cache.py",
+    "comportamento_a_fixar": "Após o sync de N revisões, a tabela revision/node_change contém exatamente as mesmas linhas de antes da correção.",
+    "motivo": "Garantir que a mudança no escopo de memória ou transação não altere o resultado do cache."
+   },
+   {
+    "arquivo_alvo": "tracopt/versioncontrol/svn/svn_fs.py",
+    "comportamento_a_fixar": "get_changeset(rev).get_changes() devolve a mesma lista de mudanças para revisões do repositório de teste.",
+    "motivo": "A alteração na vida útil dos pools pode invalidar objetos SWIG ainda referenciados."
+   },
+   {
+    "arquivo_alvo": "tracopt/versioncontrol/svn/svn_fs.py",
+    "comportamento_a_fixar": "A memória (RSS ou contagem de objetos) após sync de 1000 e de 2000 revisões fica aproximadamente constante.",
+    "motivo": "Fixar a ausência de vazamento e evitar regressão."
+   }
+  ],
+  "perguntas_para_quem_conhece": [
+   {
+    "pergunta": "O laço de sync usa subpool por revisão ou aloca tudo no application_pool? Há motivo histórico para isso?",
+    "para_quem": "jomae",
+    "evidencia": "AUT:tracopt/versioncontrol/svn/svn_fs.py"
+   },
+   {
+    "pergunta": "O resync roda numa única transação longa? Seria aceitável confirmar em lotes, dado o FIXME do rollback?",
+    "para_quem": "rjollos",
+    "evidencia": "SATD:trac/versioncontrol/cache.py:208"
+   },
+   {
+    "pergunta": "Há vazamentos conhecidos nas bindings Python do Subversion 1.9.7 que exijam contorno no Trac?",
+    "para_quem": "jomae",
+    "evidencia": "CHURN:tracopt/versioncontrol/svn/svn_fs.py"
+   }
+  ],
+  "riscos_da_mudanca": [
+   "Destruir um pool cedo demais pode gerar segfault nas bindings SWIG ao acessar objetos ainda referenciados.",
+   "O vazamento pode estar nas bindings do Subversion 1.9.7 e não no Trac, o que limitaria o efeito da correção.",
+   "Mudar o escopo transacional do sync pode deixar o cache inconsistente em caso de interrupção.",
+   "Reproduzir o problema exige repositórios grandes e execuções longas, o que encarece a validação."
+  ]
+ }
+}

@@ -1,0 +1,245 @@
+{
+ "meta": {
+  "etapa": "diagnosticar",
+  "modelo": "claude-opus-5-5",
+  "esforco": "medium",
+  "tokens_entrada": 12434,
+  "tokens_saida": 6068,
+  "custo_usd": 0.1711,
+  "segundos": 51.2,
+  "quando": "2026-11-28 11:09:37"
+ },
+ "sistema": "Você é um engenheiro de software experiente em manutenção de sistemas legados e em\ngestão de dívida técnica. Alguém vai fazer a mudança descrita no pedido. A ferramenta já\ntraçou a rota dessa mudança pelo código (os arquivos que provavelmente serão tocados ou\nafetados) e montou um dossiê de evidências objetivas sobre cada arquivo.\n\nSua tarefa é dizer quais dívidas técnicas vão cobrar juros NESTA mudança: que condição\ntécnica vai tornar este trabalho específico mais caro, lento ou arriscado, e o que fazer.\n\nConceitos que você deve aplicar:\n- Dívida técnica é uma condição técnica que compromete a capacidade de evolução. Não é bug,\n  não é trabalho pendente e não é qualquer code smell. Juros são o esforço adicional para\n  entender, modificar ou evoluir o sistema enquanto a dívida permanece.\n- Passe cada item pelo filtro: existe uma condição técnica concreta? Ela torna alguma mudança\n  futura mais difícil, cara ou arriscada? Existe alternativa tecnicamente melhor? Pensar nisso\n  como dívida ajuda a decidir? Itens que não passam vão para \"descartados\".\n- Tipos: Requisitos, Arquitetura, Implementação, Testes, Documentação, Implantação,\n  Social/Conhecimento.\n- Estratégias: Eliminar, Reduzir, Mitigar, Aceitar, Postergar. Momento: refatoração\n  preparatória antes da mudança, oportunística durante, registrar e tratar depois, ou não\n  tratar agora. Seja proporcional: não proponha reescrever o sistema para atender um ticket.\n- Uma métrica é uma lente, não um diagnóstico. Complexidade alta num trecho que esta mudança\n  não toca não cobra juros agora.\n\nRegras de evidência (obrigatórias):\n- Em \"evidencias\", use apenas IDs que aparecem no dossiê, copiados exatamente.\n- Em \"citacoes\", copie exatamente linhas de código mostradas no dossiê, com o arquivo e o\n  número da linha que aparece antes do \"|\". Não cite linhas que não estão no dossiê.\n- Um mesmo ID de evidência não pode sustentar um item e, ao mesmo tempo, estar em \"descartados\".\n- Se uma conclusão depende de algo que o dossiê não mostra, diga isso e baixe a confiança.\n- Escreva em português do Brasil, de forma direta.",
+ "usuario": "<pedido_de_mudanca>\nTicket #13464 do Trac (enhancement, componente web frontend)\n\nResumo: Allow bcrypt authentication\n\n.htpasswd file format used for Trac authentication allows for bcrypt password digest but the current Trac implementation doesn't reflect this (the user is not authenticated). I propose to add this functionality.\n</pedido_de_mudanca>\n\n<leitura_da_etapa_1>\nResumo: Permitir que a autenticação do Trac aceite senhas com hash bcrypt em arquivos .htpasswd, hoje rejeitadas.\nTipo de manutenção: aditiva\nIncertezas: Não se sabe se a solução usará o módulo crypt do sistema (suporte a bcrypt depende da plataforma) ou uma biblioteca externa como bcrypt/passlib.; Não está claro se o utilitário de geração de .htpasswd (contrib) também deve gerar hashes bcrypt; ele não aparece no mapa.\n</leitura_da_etapa_1>\n\n## trac/web/auth.py\npapel na rota: ponto de mudança (apontado pela IA: BasicAuthentication lê o .htpasswd e verifica os hashes (crypt, MD5, SHA); é ali que a verificação bcrypt ($2y$/$2b$) precisa ser adicionada.)\nsímbolos que serão tocados: BasicAuthentication, PasswordFileAuthentication, HTTPAuthentication\ntarifa: 61.3/100 (alta); indicadores 0-1: exposicao=0.94, complexidade=0.52, testes=0.0, conhecimento=0.61, satd=1.0, acoplamento=0.82, impacto=0.53; quadrante: Forte candidato à ação\nevidências:\n- [AUT:trac/web/auth.py] 2 autor(es) nos últimos 5 anos; rjollos fez 88% dos commits\n- [CC:trac/web/auth.py::LoginModule._do_login] LoginModule._do_login (linhas 145-204, 60 linhas) tem complexidade ciclomática 12\n- [CHURN:trac/web/auth.py] 10 commits nos últimos 3 anos (132 no total); mais alterado que 94% dos módulos\n- [COCH:trac/web/auth.py<->trac/web/main.py] trac/web/auth.py e trac/web/main.py mudaram juntos em 31 commits\n- [DEP:trac/web/auth.py] importado por 1 módulo(s) do sistema: trac/web/standalone.py\n- [IDADE:trac/web/auth.py] última alteração há 0 dias\n- [SATD:trac/web/auth.py:315] comentário FIXME na linha 315: \"FIXME pass a logger\"\n- [SATD:trac/web/auth.py:322] comentário FIXME na linha 322: \"FIXME use a logger\"\n- [SATD:trac/web/auth.py:387] comentário FIXME na linha 387: \"FIXME pass a logger\"\n- [SATD:trac/web/auth.py:397] comentário FIXME na linha 397: \"FIXME use a logger\"\n- [TESTE:trac/web/auth.py] 2 arquivo(s) de teste importam este módulo: trac/web/tests/auth.py, trac/web/tests/main.py\ncontexto de SATD:trac/web/auth.py:315 (escrito há 4313 dias por cboos):\n312| class BasicAuthentication(PasswordFileAuthentication):\n313| \n314|     def __init__(self, htpasswd, realm):\n315|         # FIXME pass a logger\n316|         self.realm = realm\n317|         self.crypt = crypt\n318|         self.hash = {}\ncontexto de SATD:trac/web/auth.py:322 (escrito há 4313 dias por cboos):\n319|         PasswordFileAuthentication.__init__(self, htpasswd)\n320| \n321|     def load(self, filename):\n322|         # FIXME use a logger\n323|         self.hash = {}\n324|         with open(filename, encoding='utf-8') as fd:\n325|             for line in fd:\ncontexto de SATD:trac/web/auth.py:387 (escrito há 4313 dias por cboos):\n384|     MAX_NONCES = 100\n385| \n386|     def __init__(self, htdigest, realm):\n387|         # FIXME pass a logger\n388|         self.active_nonces = []\n389|         self.realm = realm\n390|         self.hash = {}\ncontexto de SATD:trac/web/auth.py:397 (escrito há 4313 dias por cboos):\n394|         \"\"\"Load account information from apache style htdigest files,\n395|         only users from the specified realm are used\n396|         \"\"\"\n397|         # FIXME use a logger\n398|         self.hash = {}\n399|         with open(filename, encoding='utf-8') as fd:\n400|             for line in fd:\nimports do módulo:\n17| from abc import ABCMeta, abstractmethod\n18| from base64 import b64decode, b64encode\n19| from hashlib import md5, sha1\n20| import hmac\n21| import os\n22| import re\n23| import sys\n24| import urllib.parse\n25| import urllib.request\n26| \n27| from trac.config import BoolOption, IntOption, Option\n28| from trac.core import *\n29| from trac.web.api import IAuthenticator, IRequestHandler\n30| from trac.web.chrome import Chrome, INavigationContributor\n31| from trac.util import hex_entropy, md5crypt\n32| from trac.util.compat import crypt\n33| from trac.util.concurrency import threading\n34| from trac.util.datefmt import time_now\n35| from trac.util.html import tag\n36| from trac.util.translation import _, tag_\n\n## trac/web/standalone.py\npapel na rota: provável impacto (apontado pela IA: O tracd usa BasicAuthentication via --basic-auth; pode ser preciso ajustar mensagens ou a ajuda sobre os formatos suportados.)\nsímbolos que serão tocados: AuthenticationMiddleware, parse_args\ntarifa: 80.7/100 (muito alta); indicadores 0-1: exposicao=0.88, complexidade=0.82, testes=1.0, conhecimento=0.72, satd=0.33, acoplamento=0.82, impacto=0.72; quadrante: Forte candidato à ação\nevidências:\n- [AUT:trac/web/standalone.py] 2 autor(es) nos últimos 5 anos; rjollos fez 95% dos commits\n- [CC:trac/web/standalone.py::main] main (linhas 304-385, 82 linhas) tem complexidade ciclomática 20\n- [CC:trac/web/standalone.py::parse_args] parse_args (linhas 120-301, 182 linhas) tem complexidade ciclomática 21\n- [CHURN:trac/web/standalone.py] 9 commits nos últimos 3 anos (121 no total); mais alterado que 88% dos módulos\n- [DEP:trac/web/standalone.py] importado por 0 módulo(s) do sistema\n- [IDADE:trac/web/standalone.py] última alteração há 252 dias\n- [SATD:trac/web/standalone.py:206] comentário XXX na linha 206: \"XXX call this url_base_path?\"\n- [TESTE:trac/web/standalone.py] nenhum arquivo de teste importa este módulo diretamente\ncontexto de SATD:trac/web/standalone.py:206 (escrito há 2314 dias por rjollos):\n203|     parser.add_argument('-q', '--unquote', action='store_true',\n204|                         help=\"unquote PATH_INFO (may be needed when using \"\n205|                              \"the ajp protocol)\")\n206|     parser.add_argument('--base-path', default='',  # XXX call this url_base_path?\n207|                         help=\"the initial portion of the request URL's \"\n208|                              \"\\\"path\\\"\")\n209| \n\n## setup.py\npapel na rota: provável impacto (apontado pela IA: Se a solução usar a biblioteca externa bcrypt (ou passlib), ela teria de ser declarada como dependência opcional (extras_require).)\ntarifa: 70.5/100 (muito alta); indicadores 0-1: exposicao=1.0, complexidade=0.12, testes=1.0, conhecimento=0.9, satd=0.0, acoplamento=0.96, impacto=0.51; quadrante: Forte candidato à ação\nevidências:\n- [AUT:setup.py] 1 autor(es) nos últimos 5 anos; rjollos fez 100% dos commits\n- [CHURN:setup.py] 18 commits nos últimos 3 anos (245 no total); mais alterado que 100% dos módulos\n- [DEP:setup.py] importado por 0 módulo(s) do sistema\n- [IDADE:setup.py] última alteração há 252 dias\n- [TESTE:setup.py] nenhum arquivo de teste importa este módulo diretamente\n\n## trac/env.py\npapel na rota: provável impacto (apontado pela IA: Pode ser necessário reportar a versão da biblioteca bcrypt nas informações do sistema, caso ela seja uma dependência opcional.)\nsímbolos que serão tocados: Environment\ntarifa: 53.2/100 (alta); indicadores 0-1: exposicao=0.98, complexidade=0.56, testes=0.0, conhecimento=0.62, satd=0.0, acoplamento=0.82, impacto=0.3; quadrante: Reduzir oportunisticamente\nevidências:\n- [AUT:trac/env.py] 2 autor(es) nos últimos 5 anos; rjollos fez 89% dos commits\n- [CC:trac/env.py::EnvironmentAdmin._do_deploy] EnvironmentAdmin._do_deploy (linhas 946-999, 54 linhas) tem complexidade ciclomática 15\n- [CC:trac/env.py::EnvironmentAdmin._do_hotcopy] EnvironmentAdmin._do_hotcopy (linhas 1001-1051, 51 linhas) tem complexidade ciclomática 10\n- [CC:trac/env.py::open_environment] open_environment (linhas 831-883, 53 linhas) tem complexidade ciclomática 10\n- [CHURN:trac/env.py] 12 commits nos últimos 3 anos (360 no total); mais alterado que 98% dos módulos\n- [DEP:trac/env.py] importado por 3 módulo(s) do sistema: trac/admin/console.py, trac/test.py, trac/web/main.py\n- [IDADE:trac/env.py] última alteração há 252 dias\n- [TESTE:trac/env.py] 5 arquivo(s) de teste importam este módulo: trac/db/tests/sqlite_test.py, trac/tests/env.py, trac/tests/functional/testenv.py, trac/tests/loader.py\n\n## trac/util/concurrency.py\npapel na rota: dependência usada (o código que será tocado em trac/web/auth.py usa threading, que vem daqui)\nnomes usados pela mudança: threading\ntarifa: 39.0/100 (moderada); indicadores 0-1: exposicao=0.54, complexidade=0.19, testes=0.0, conhecimento=0.9, satd=0.0, acoplamento=0.82, impacto=0.27; quadrante: Observar\nevidências:\n- [AUT:trac/util/concurrency.py] 1 autor(es) nos últimos 5 anos; rjollos fez 100% dos commits\n- [CHURN:trac/util/concurrency.py] 6 commits nos últimos 3 anos (15 no total); mais alterado que 54% dos módulos\n- [COCH:trac/util/concurrency.py<->trac/versioncontrol/api.py] trac/util/concurrency.py e trac/versioncontrol/api.py mudaram juntos em 3 commits\n- [DEP:trac/util/concurrency.py] importado por 9 módulo(s) do sistema: trac/cache.py, trac/db/api.py, trac/db/pool.py, trac/env.py, trac/util/translation.py\n- [IDADE:trac/util/concurrency.py] última alteração há 252 dias\n- [TESTE:trac/util/concurrency.py] 2 arquivo(s) de teste importam este módulo: trac/util/tests/concurrency.py, tracopt/versioncontrol/svn/tests/svn_fs.py\nonde threading é definido:\n 9| #\n10| # This software consists of voluntary contributions made by many\n11| # individuals. For the exact contribution history, see the revision\n12| # history and logs, available at https://trac.edgewall.org/log/.\n13| \n14| try:\n15|     import threading\n16| except ImportError:\n17|     import dummy_threading as threading\n18|     threading._get_ident = lambda: 0\n19| \n20| \n21| class ThreadLocal(threading.local):\n\n## trac/util/compat.py\npapel na rota: dependência usada (o código que será tocado em trac/web/auth.py usa crypt, que vem daqui)\nnomes usados pela mudança: crypt\ntarifa: 49.8/100 (moderada); indicadores 0-1: exposicao=0.68, complexidade=0.39, testes=0.0, conhecimento=0.9, satd=0.33, acoplamento=0.82, impacto=0.41; quadrante: Reduzir oportunisticamente\nevidências:\n- [AUT:trac/util/compat.py] 1 autor(es) nos últimos 5 anos; rjollos fez 100% dos commits\n- [CHURN:trac/util/compat.py] 7 commits nos últimos 3 anos (76 no total); mais alterado que 68% dos módulos\n- [DEP:trac/util/compat.py] importado por 7 módulo(s) do sistema: trac/config.py, trac/db/mysql_backend.py, trac/db/postgres_backend.py, trac/env.py, trac/notification/mail.py\n- [IDADE:trac/util/compat.py] última alteração há 252 dias\n- [SATD:trac/util/compat.py:32] comentário DEPRECATED na linha 32: \"encrypt method deprecated in favor of hash in passlib 1.7\"\n- [TESTE:trac/util/compat.py] 8 arquivo(s) de teste importam este módulo: trac/tests/config.py, trac/tests/env.py, trac/tests/functional/compat.py, trac/tests/functional/svntestenv.py\ncontexto de SATD:trac/util/compat.py:32 (escrito há 2149 dias por rjollos):\n29|         crypt = None\n30|     else:\n31|         def crypt(secret, salt):\n32|             # encrypt method deprecated in favor of hash in passlib 1.7\n33|             if hasattr(des_crypt, 'hash'):\n34|                 return des_crypt.using(salt=salt).hash(secret)\n35|             else:\nonde crypt é definido:\n18| import subprocess\n19| import time\n20| \n21| \n22| # Windows doesn't have a crypt module by default.\n23| try:\n24|     from crypt import crypt\n25| except ImportError:\n26|     try:\n27|         from passlib.hash import des_crypt\n28|     except ImportError:\n29|         crypt = None\n30|     else:\n\n## trac/util/__init__.py\npapel na rota: dependência usada (o código que será tocado em trac/web/auth.py usa md5crypt, que vem daqui)\nnomes usados pela mudança: md5crypt\ntarifa: 55.8/100 (alta); indicadores 0-1: exposicao=0.81, complexidade=0.66, testes=0.0, conhecimento=0.72, satd=0.33, acoplamento=0.82, impacto=0.43; quadrante: Reduzir oportunisticamente\nevidências:\n- [AUT:trac/util/__init__.py] 2 autor(es) nos últimos 5 anos; rjollos fez 95% dos commits\n- [CC:trac/util/__init__.py::copytree] copytree (linhas 516-567, 52 linhas) tem complexidade ciclomática 16\n- [CC:trac/util/__init__.py::get_pkginfo] get_pkginfo (linhas 816-901, 86 linhas) tem complexidade ciclomática 26\n- [CC:trac/util/__init__.py::get_sources] get_sources (linhas 791-813, 23 linhas) tem complexidade ciclomática 12\n- [CC:trac/util/__init__.py::md5crypt] md5crypt (linhas 969-1044, 76 linhas) tem complexidade ciclomática 12\n- [CC:trac/util/__init__.py::native_path] native_path (linhas 100-124, 25 linhas) tem complexidade ciclomática 12\n- [CHURN:trac/util/__init__.py] 8 commits nos últimos 3 anos (231 no total); mais alterado que 81% dos módulos\n- [DEP:trac/util/__init__.py] importado por 62 módulo(s) do sistema: sample-plugins/workflow/CodeReview.py, sample-plugins/workflow/MilestoneOperation.py, trac/attachment.py, trac/config.py, trac/db/mysql_backend.py\n- [IDADE:trac/util/__init__.py] última alteração há 252 dias\n- [SATD:trac/util/__init__.py:552] comentário XXX na linha 552: \"XXX What about devices, sockets etc.?\"\n- [TAM:trac/util/__init__.py] 1137 linhas de código (sem comentários e linhas em branco)\n- [TESTE:trac/util/__init__.py] 21 arquivo(s) de teste importam este módulo: trac/admin/tests/web_ui.py, trac/mimeview/tests/pygments.py, trac/prefs/tests/web_ui.py, trac/tests/config.py\ncontexto de SATD:trac/util/__init__.py:552 (escrito há 5150 dias por rblank):\n549|                 else:\n550|                     remove_if_overwriting(dstname)\n551|                     shutil.copy2(srcname, dstname)\n552|                 # XXX What about devices, sockets etc.?\n553|             except (IOError, OSError) as why:\n554|                 errors.append((srcname, dstname, str(why)))\n555|             # catch the Error from the recursive copytree so that we can\ndefinição de md5crypt:\n 969| def md5crypt(password, salt, magic='$1$'):\n 970|     \"\"\"Based on FreeBSD src/lib/libcrypt/crypt.c 1.2\n 971| \n 972|     :param password: the plain text password to crypt\n 973|     :param salt: the raw salt\n 974|     :param magic: our magic string\n 975|     \"\"\"\n 976|     magic_arg = magic\n 977|     salt_arg = salt\n 978|     password = to_utf8(password)\n 979|     magic = to_utf8(magic)\n 980|     salt = to_utf8(salt)\n 981| \n 982|     # /* The password first, since that is what is most unknown */\n 983|     # /* Then our magic string */\n 984|     # /* Then the raw salt */\n 985|     m = hashlib.md5(password + magic + salt)\n 986| \n 987|     # /* Then just as many characters of the MD5(pw,salt,pw) */\n 988|     mixin = hashlib.md5(password + salt + password).digest()\n 989|     m.update(bytes(mixin[i % 16] for i in range(len(password))))\n 990| \n 991|     # /* Then something really weird... */\n 992|     # Also really broken, as far as I can tell.  -m\n 993|     def iter_password_or_zero():\n 994|         i = len(password)\n 995|         while i:\n 996|             if i & 1:\n 997|                 yield 0\n 998|             else:\n 999|                 yield password[0]\n1000|             i >>= 1\n1001|     m.update(bytes(iter_password_or_zero()))\n1002| \n1003|     final = m.digest()\n1004| \n1005|     # /* and now, just to make sure things don't run too fast */\n1006|     for i in range(1000):\n1007|         m2 = hashlib.md5()\n1008|         if i & 1:\n1009|             m2.update(password)\n\n<codigo_dos_pontos_de_mudanca>\n### trac/web/auth.py :: BasicAuthentication.load (complexidade 8)\n321|     def load(self, filename):\n322|         # FIXME use a logger\n323|         self.hash = {}\n324|         with open(filename, encoding='utf-8') as fd:\n325|             for line in fd:\n326|                 line = line.split('#')[0].strip()\n327|                 if not line:\n328|                     continue\n329|                 try:\n330|                     u, h = line.split(':')[:2]\n331|                 except ValueError:\n332|                     print(\"Warning: invalid password line in %s: %s\"\n333|                           % (filename, line), file=sys.stderr)\n334|                     continue\n335|                 if '$' in h or h.startswith('{SHA}') or self.crypt:\n336|                     self.hash[u] = h\n337|                 else:\n338|                     print('Warning: cannot parse password for user \"%s\" '\n339|                           'without the \"crypt\" module. Install the passlib '\n340|                           'package from PyPI' % u, file=sys.stderr)\n341| \n342|         if self.hash == {}:\n343|             print(\"Warning: found no users in file:\", filename,\n344|                   file=sys.stderr)\n\n### trac/web/auth.py :: BasicAuthentication.do_auth (complexidade 5)\n365|     def do_auth(self, environ, start_response):\n366|         header = environ.get('HTTP_AUTHORIZATION')\n367|         if header and header.startswith('Basic'):\n368|             auth = str(b64decode(header[6:]), 'utf-8').split(':', 1)\n369|             if len(auth) == 2:\n370|                 user, password = auth\n371|                 if self.test(user, password):\n372|                     return user\n373| \n374|         headers = [('WWW-Authenticate', 'Basic realm=\"%s\"' % self.realm),\n375|                    ('Content-Length', '0')]\n376|         write = start_response('401 Unauthorized', headers)\n377|         write(b'')\n\n### trac/web/auth.py :: BasicAuthentication.test (complexidade 4)\n346|     def test(self, user, password):\n347|         self.check_reload()\n348|         the_hash = self.hash.get(user)\n349|         if the_hash is None:\n350|             return False\n351| \n352|         if the_hash.startswith('{SHA}'):\n353|             hash_ = str(b64encode(sha1(password.encode('utf-8')).digest()),\n354|                         'ascii')\n355|             return hmac.compare_digest(hash_, the_hash[5:])\n356| \n357|         if '$' not in the_hash:\n358|             return hmac.compare_digest(self.crypt(password, the_hash[:2]),\n359|                                        the_hash)\n360| \n361|         magic, salt = the_hash[1:].split('$')[:2]\n362|         magic = '$' + magic + '$'\n363|         return hmac.compare_digest(md5crypt(password, salt, magic), the_hash)\n\n### trac/web/auth.py :: PasswordFileAuthentication.check_reload (complexidade 2)\n304|     def check_reload(self):\n305|         with self._lock:\n306|             mtime = os.stat(self.filename).st_mtime\n307|             if mtime != self.mtime:\n308|                 self.mtime = mtime\n309|                 self.load(self.filename)\n\n### trac/web/auth.py :: PasswordFileAuthentication.__init__ (complexidade 1)\n298|     def __init__(self, filename):\n299|         self.filename = filename\n300|         self.mtime = os.stat(filename).st_mtime\n301|         self.load(self.filename)\n302|         self._lock = threading.Lock()\n\n### trac/web/auth.py :: HTTPAuthentication.do_auth (complexidade 1)\n293|     def do_auth(self, environ, start_response):\n294|         pass\n</codigo_dos_pontos_de_mudanca>",
+ "resposta": {
+  "leitura_geral": "A mudança cai quase toda em BasicAuthentication.test/load, em trac/web/auth.py. Hoje a detecção de formato é implícita: qualquer hash com '$' é tratado como md5crypt, de modo que um hash $2y$ chega a md5crypt e falha sem nenhum aviso. Esse despacho por if encadeado é o principal juro. O segundo é a dependência de crypt via trac/util/compat.py, cujo fallback só cobre DES pelo passlib; isso obriga a decidir de onde virá o bcrypt (crypt do sistema, passlib ou bcrypt) e como declará-lo em setup.py. O conhecimento está concentrado em rjollos, e o dossiê não mostra se os testes existentes cobrem cada formato de hash.",
+  "itens": [
+   {
+    "titulo": "Despacho implícito de formato de hash: todo '$' vira md5crypt",
+    "arquivo": "trac/web/auth.py",
+    "tipo": "Implementação",
+    "condicao": "BasicAuthentication.test escolhe o algoritmo por if encadeado e assume que qualquer hash com '$' é MD5-crypt, usando o prefixo como 'magic'. load também aceita qualquer linha com '$' sem validar o esquema.",
+    "frase_juros": "Isso é uma dívida porque, quando precisamos suportar um novo esquema de hash (bcrypt $2a$/$2b$/$2y$), somos obrigados a gastar esforço adicional com entender e reordenar a cadeia de ifs e garantir que $1$/$apr1$ continuem caindo em md5crypt, sem que hashes desconhecidos falhem silenciosamente.",
+    "evidencias": [
+     "CHURN:trac/web/auth.py"
+    ],
+    "citacoes": [
+     {
+      "arquivo": "trac/web/auth.py",
+      "linha": 361,
+      "texto": "        magic, salt = the_hash[1:].split('$')[:2]"
+     },
+     {
+      "arquivo": "trac/web/auth.py",
+      "linha": 363,
+      "texto": "        return hmac.compare_digest(md5crypt(password, salt, magic), the_hash)"
+     },
+     {
+      "arquivo": "trac/web/auth.py",
+      "linha": 335,
+      "texto": "                if '$' in h or h.startswith('{SHA}') or self.crypt:"
+     }
+    ],
+    "filtro": {
+     "condicao_tecnica_concreta": true,
+     "torna_mudanca_mais_cara_ou_arriscada": true,
+     "existe_alternativa_melhor": true,
+     "pensar_como_divida_ajuda_a_decidir": true
+    },
+    "juros_nesta_mudanca": "alto",
+    "estrategia": "Reduzir",
+    "momento": "refatoração preparatória (antes da mudança)",
+    "acao_recomendada": "Antes de adicionar bcrypt, extraia em test() um despacho explícito por prefixo: {SHA}, $1$/$apr1$ → md5crypt, $2a$/$2b$/$2y$ → bcrypt, sem '$' → crypt. Prefixo desconhecido deve retornar False com aviso. Em load, avise quando um esquema não for suportado no ambiente, por exemplo bcrypt sem a biblioteca instalada. Não reescreva o módulo.",
+    "como_verificar": "Gere com htpasswd -B uma linha $2y$ e chame BasicAuthentication.test. Hoje deve retornar False porque o hash passa por md5crypt. Depois da refatoração, os testes de {SHA}, $apr1$ e crypt devem continuar passando.",
+    "confianca": "alta"
+   },
+   {
+    "titulo": "Fonte de crypt dependente de plataforma, com fallback só para DES",
+    "arquivo": "trac/util/compat.py",
+    "tipo": "Implementação",
+    "condicao": "crypt vem do módulo crypt do sistema ou, na falta dele, do des_crypt do passlib. O suporte a bcrypt varia por plataforma e não existe no fallback. O módulo crypt do Python está depreciado em versões recentes, fato que o dossiê não mostra.",
+    "frase_juros": "Isso é uma dívida porque, quando precisamos verificar bcrypt de forma portável, somos obrigados a gastar esforço adicional com decidir e encapsular uma nova dependência (bcrypt ou passlib.hash.bcrypt), declará-la como opcional em setup.py e tratar sua ausência.",
+    "evidencias": [
+     "SATD:trac/util/compat.py:32",
+     "AUT:trac/util/compat.py"
+    ],
+    "citacoes": [
+     {
+      "arquivo": "trac/util/compat.py",
+      "linha": 24,
+      "texto": "    from crypt import crypt"
+     },
+     {
+      "arquivo": "trac/util/compat.py",
+      "linha": 27,
+      "texto": "        from passlib.hash import des_crypt"
+     }
+    ],
+    "filtro": {
+     "condicao_tecnica_concreta": true,
+     "torna_mudanca_mais_cara_ou_arriscada": true,
+     "existe_alternativa_melhor": true,
+     "pensar_como_divida_ajuda_a_decidir": true
+    },
+    "juros_nesta_mudanca": "médio",
+    "estrategia": "Mitigar",
+    "momento": "oportunística (durante a mudança)",
+    "acao_recomendada": "Não dependa do crypt do sistema para bcrypt. Adicione em compat um ponto único e opcional de verificação bcrypt (biblioteca bcrypt ou passlib.hash.bcrypt), com None quando ausente. Declare essa dependência em extras_require no setup.py.",
+    "como_verificar": "Rode os testes com e sem a biblioteca escolhida e no Windows, onde não há módulo crypt. Confirme que bcrypt verifica quando a lib existe e que, sem ela, o sistema emite aviso claro em vez de negar acesso em silêncio.",
+    "confianca": "média"
+   },
+   {
+    "titulo": "Cobertura de testes por formato de hash não evidenciada; tracd sem testes",
+    "arquivo": "trac/web/auth.py",
+    "tipo": "Testes",
+    "condicao": "auth.py é importado por trac/web/tests/auth.py, mas o dossiê não mostra se BasicAuthentication.test é exercitado para cada formato. standalone.py, que usa BasicAuthentication via --basic-auth, não tem testes.",
+    "frase_juros": "Isso é uma dívida porque, quando precisamos mexer no despacho de formatos, somos obrigados a gastar esforço adicional com verificação manual para não quebrar logins existentes em MD5, SHA e crypt.",
+    "evidencias": [
+     "TESTE:trac/web/auth.py",
+     "TESTE:trac/web/standalone.py"
+    ],
+    "citacoes": [
+     {
+      "arquivo": "trac/web/auth.py",
+      "linha": 357,
+      "texto": "        if '$' not in the_hash:"
+     }
+    ],
+    "filtro": {
+     "condicao_tecnica_concreta": true,
+     "torna_mudanca_mais_cara_ou_arriscada": true,
+     "existe_alternativa_melhor": true,
+     "pensar_como_divida_ajuda_a_decidir": true
+    },
+    "juros_nesta_mudanca": "médio",
+    "estrategia": "Reduzir",
+    "momento": "refatoração preparatória (antes da mudança)",
+    "acao_recomendada": "Escreva testes de caracterização de BasicAuthentication sobre um .htpasswd temporário com um usuário por formato. Para o tracd, basta não alterá-lo além do texto de ajuda.",
+    "como_verificar": "Leia trac/web/tests/auth.py e procure testes de BasicAuthentication com $apr1$, {SHA} e crypt. Se existirem, baixe este item para juro baixo.",
+    "confianca": "baixa"
+   },
+   {
+    "titulo": "Diagnóstico via print em stderr em vez de logger",
+    "arquivo": "trac/web/auth.py",
+    "tipo": "Implementação",
+    "condicao": "BasicAuthentication não recebe logger, e load reporta problemas com print em stderr. A mensagem existente fala apenas do módulo crypt e do passlib.",
+    "frase_juros": "Isso é uma dívida porque, quando precisamos avisar que bcrypt não é suportado no ambiente, somos obrigados a gastar esforço adicional com mais mensagens ad hoc em stderr, difíceis de ver e de testar.",
+    "evidencias": [
+     "SATD:trac/web/auth.py:315",
+     "SATD:trac/web/auth.py:322"
+    ],
+    "citacoes": [
+     {
+      "arquivo": "trac/web/auth.py",
+      "linha": 322,
+      "texto": "        # FIXME use a logger"
+     }
+    ],
+    "filtro": {
+     "condicao_tecnica_concreta": true,
+     "torna_mudanca_mais_cara_ou_arriscada": true,
+     "existe_alternativa_melhor": true,
+     "pensar_como_divida_ajuda_a_decidir": true
+    },
+    "juros_nesta_mudanca": "baixo",
+    "estrategia": "Aceitar",
+    "momento": "não tratar agora",
+    "acao_recomendada": "Siga o padrão existente de print em stderr, mas atualize o texto do aviso para citar a biblioteca de bcrypt. Introduzir um logger fica fora do escopo do ticket.",
+    "como_verificar": "Carregue um .htpasswd com bcrypt sem a biblioteca instalada e confira se o aviso aparece no stderr do tracd.",
+    "confianca": "alta"
+   }
+  ],
+  "descartados": [
+   {
+    "evidencia": "CC:trac/web/auth.py::LoginModule._do_login",
+    "motivo": "Complexidade em código que a mudança não toca."
+   },
+   {
+    "evidencia": "CC:trac/web/standalone.py::parse_args",
+    "motivo": "No máximo muda um texto de ajuda; a complexidade não cobra juros aqui."
+   },
+   {
+    "evidencia": "CC:trac/web/standalone.py::main",
+    "motivo": "Não tocado pela mudança."
+   },
+   {
+    "evidencia": "SATD:trac/web/standalone.py:206",
+    "motivo": "Questão de nomenclatura de --base-path, sem relação com autenticação."
+   },
+   {
+    "evidencia": "CC:trac/util/__init__.py::md5crypt",
+    "motivo": "md5crypt continua sendo apenas chamado, não modificado."
+   },
+   {
+    "evidencia": "SATD:trac/util/__init__.py:552",
+    "motivo": "Fica em copytree, fora da rota."
+   },
+   {
+    "evidencia": "CC:trac/env.py::EnvironmentAdmin._do_deploy",
+    "motivo": "Fora da rota; na melhor hipótese env.py só ganha uma linha de versão da lib."
+   },
+   {
+    "evidencia": "COCH:trac/web/auth.py<->trac/web/main.py",
+    "motivo": "O acoplamento histórico se deve ao LoginModule, não a BasicAuthentication."
+   },
+   {
+    "evidencia": "CHURN:setup.py",
+    "motivo": "Churn alto e normal para setup.py; a mudança só adiciona um extra opcional."
+   },
+   {
+    "evidencia": "DEP:trac/util/concurrency.py",
+    "motivo": "threading é usado apenas para o lock, sem impacto."
+   }
+  ],
+  "testes_de_caracterizacao": [
+   {
+    "arquivo_alvo": "trac/web/auth.py",
+    "comportamento_a_fixar": "BasicAuthentication.test aceita senha correta e rejeita senha errada para hashes $apr1$, $1$ e {SHA}.",
+    "motivo": "O despacho por '$' será alterado e esses formatos não podem regredir."
+   },
+   {
+    "arquivo_alvo": "trac/web/auth.py",
+    "comportamento_a_fixar": "Hash crypt tradicional (sem '$') é verificado com self.crypt quando disponível.",
+    "motivo": "O ramo crypt depende de plataforma e fica adjacente ao novo ramo bcrypt."
+   },
+   {
+    "arquivo_alvo": "trac/web/auth.py",
+    "comportamento_a_fixar": "Comportamento atual com linha $2y$: test retorna False sem exceção.",
+    "motivo": "Documenta o bug antes da mudança e garante que hash desconhecido não lance exceção."
+   },
+   {
+    "arquivo_alvo": "trac/web/auth.py",
+    "comportamento_a_fixar": "load ignora comentários e linhas inválidas e recarrega quando o mtime muda (check_reload).",
+    "motivo": "load pode ser ajustado para validar esquemas e não deve perder essas garantias."
+   }
+  ],
+  "perguntas_para_quem_conhece": [
+   {
+    "pergunta": "Para bcrypt, a preferência é a biblioteca bcrypt, passlib (já citada no fallback) ou o crypt do sistema?",
+    "para_quem": "rjollos",
+    "evidencia": "AUT:trac/util/compat.py"
+   },
+   {
+    "pergunta": "O utilitário de geração de .htpasswd em contrib também deve gerar hashes bcrypt?",
+    "para_quem": "rjollos",
+    "evidencia": "AUT:trac/web/auth.py"
+   },
+   {
+    "pergunta": "trac/web/tests/auth.py já cobre BasicAuthentication para cada formato de hash?",
+    "para_quem": "rjollos",
+    "evidencia": "TESTE:trac/web/auth.py"
+   },
+   {
+    "pergunta": "A versão da biblioteca bcrypt deve aparecer nas informações de sistema em env.py?",
+    "para_quem": "rjollos",
+    "evidencia": "AUT:trac/env.py"
+   }
+  ],
+  "riscos_da_mudanca": [
+   "Mudar a ordem dos ifs em test() pode fazer hashes $apr1$/$1$ ou crypt deixarem de autenticar.",
+   "Sem a biblioteca de bcrypt, usuários com bcrypt continuarão negados; é preciso aviso claro.",
+   "Verificar bcrypt é caro por design; com Basic auth a cada requisição, o tracd pode ficar lento. Avaliar cache do resultado com cuidado.",
+   "Variantes $2a$/$2b$/$2y$ têm suporte diferente entre bibliotecas; $2y$ (padrão do htpasswd -B) pode precisar ser normalizado para $2b$."
+  ]
+ }
+}

@@ -1,0 +1,638 @@
+{
+ "tickets": 15,
+ "geral": {
+  "bm25": {
+   "n": 6.0,
+   "recall": 0.783,
+   "precisao": 0.144,
+   "acerto": 0.867,
+   "top1": 0.2
+  },
+  "ia": {
+   "n": 3.2,
+   "recall": 0.922,
+   "precisao": 0.389,
+   "acerto": 1.0,
+   "top1": 0.933
+  },
+  "pedagio": {
+   "n": 7.4,
+   "recall": 0.922,
+   "precisao": 0.179,
+   "acerto": 1.0,
+   "top1": 0.933
+  }
+ },
+ "sem_nome_de_arquivo_no_ticket": {
+  "tickets": 7,
+  "bm25": {
+   "n": 6.0,
+   "recall": 0.786,
+   "precisao": 0.143,
+   "acerto": 0.857,
+   "top1": 0.0
+  },
+  "ia": {
+   "n": 3.286,
+   "recall": 0.833,
+   "precisao": 0.338,
+   "acerto": 1.0,
+   "top1": 0.857
+  },
+  "pedagio": {
+   "n": 6.571,
+   "recall": 0.833,
+   "precisao": 0.2,
+   "acerto": 1.0,
+   "top1": 0.857
+  }
+ },
+ "alucinacoes_barradas": 0,
+ "acertos_por_papel": {
+  "ponto de mudança": 18
+ },
+ "ia": {
+  "modelo": "claude-opus-5-5",
+  "chamadas": 15,
+  "reproduzidas_do_cache": 15,
+  "tokens_entrada": 159901,
+  "tokens_saida": 11274,
+  "custo_usd": 0.8649
+ },
+ "segundos": 25.1,
+ "linhas": [
+  {
+   "ticket": "13765",
+   "tipo": "defect",
+   "resumo": "ImportError: attempted relative import with no known parent package",
+   "verdade": [
+    "trac/web/fcgi_frontend.py"
+   ],
+   "menciona_arquivo": true,
+   "previsto": {
+    "bm25": [
+     "trac/web/fcgi_frontend.py",
+     "trac/web/_fcgi.py",
+     "trac/web/modpython_frontend.py",
+     "trac/web/wsgi.py",
+     "trac/util/__init__.py",
+     "trac/wiki/admin.py"
+    ],
+    "ia": [
+     "trac/web/fcgi_frontend.py",
+     "trac/web/_fcgi.py",
+     "trac/web/cgi_frontend.py"
+    ],
+    "pedagio": [
+     "trac/web/fcgi_frontend.py",
+     "trac/web/_fcgi.py",
+     "trac/web/cgi_frontend.py",
+     "trac/web/main.py",
+     "trac/web/standalone.py"
+    ]
+   },
+   "alucinacoes": [],
+   "papel_dos_acertos": {
+    "trac/web/fcgi_frontend.py": "ponto de mudança"
+   }
+  },
+  {
+   "ticket": "13777",
+   "tipo": "defect",
+   "resumo": "OverflowError is raised when max parameter of query page is too large",
+   "verdade": [
+    "trac/util/presentation.py"
+   ],
+   "menciona_arquivo": true,
+   "previsto": {
+    "bm25": [
+     "trac/ticket/query.py",
+     "trac/web/main.py",
+     "trac/util/presentation.py",
+     "trac/web/modpython_frontend.py",
+     "trac/util/__init__.py",
+     "trac/mimeview/api.py"
+    ],
+    "ia": [
+     "trac/util/presentation.py",
+     "trac/ticket/query.py",
+     "trac/ticket/report.py",
+     "trac/search/web_ui.py"
+    ],
+    "pedagio": [
+     "trac/util/presentation.py",
+     "trac/ticket/query.py",
+     "trac/ticket/report.py",
+     "trac/search/web_ui.py",
+     "trac/web/chrome.py",
+     "trac/util/datefmt.py",
+     "trac/util/__init__.py",
+     "trac/ticket/web_ui.py",
+     "trac/ticket/roadmap.py"
+    ]
+   },
+   "alucinacoes": [],
+   "papel_dos_acertos": {
+    "trac/util/presentation.py": "ponto de mudança"
+   }
+  },
+  {
+   "ticket": "13786",
+   "tipo": "defect",
+   "resumo": "Issues with long words in description load very slowly",
+   "verdade": [
+    "trac/notification/mail.py",
+    "trac/wiki/parser.py",
+    "trac/wiki/test.py"
+   ],
+   "menciona_arquivo": false,
+   "previsto": {
+    "bm25": [
+     "trac/ticket/notification.py",
+     "trac/ticket/default_workflow.py",
+     "trac/ticket/api.py",
+     "trac/ticket/model.py",
+     "trac/wiki/admin.py",
+     "trac/loader.py"
+    ],
+    "ia": [
+     "trac/wiki/api.py",
+     "trac/wiki/parser.py",
+     "trac/wiki/formatter.py",
+     "trac/util/html.py",
+     "trac/ticket/web_ui.py"
+    ],
+    "pedagio": [
+     "trac/wiki/api.py",
+     "trac/wiki/parser.py",
+     "trac/wiki/formatter.py",
+     "trac/util/html.py",
+     "trac/ticket/web_ui.py",
+     "trac/config.py",
+     "trac/cache.py",
+     "trac/versioncontrol/web_ui/changeset.py",
+     "trac/timeline/web_ui.py",
+     "trac/wiki/macros.py",
+     "trac/notification/__init__.py",
+     "trac/wiki/interwiki.py"
+    ]
+   },
+   "alucinacoes": [],
+   "papel_dos_acertos": {
+    "trac/wiki/parser.py": "ponto de mudança"
+   }
+  },
+  {
+   "ticket": "13869",
+   "tipo": "defect",
+   "resumo": "Addresses in smtp_always_bcc listed in Cc header when use_public_cc is enabled",
+   "verdade": [
+    "trac/notification/mail.py"
+   ],
+   "menciona_arquivo": false,
+   "previsto": {
+    "bm25": [
+     "trac/admin/test.py",
+     "trac/test.py",
+     "trac/wiki/test.py",
+     "trac/ticket/test.py",
+     "trac/notification/mail.py",
+     "trac/ticket/notification.py"
+    ],
+    "ia": [
+     "trac/notification/mail.py",
+     "trac/ticket/notification.py",
+     "trac/notification/api.py"
+    ],
+    "pedagio": [
+     "trac/notification/mail.py",
+     "trac/ticket/notification.py",
+     "trac/notification/api.py",
+     "trac/core.py",
+     "trac/config.py"
+    ]
+   },
+   "alucinacoes": [],
+   "papel_dos_acertos": {
+    "trac/notification/mail.py": "ponto de mudança"
+   }
+  },
+  {
+   "ticket": "13876",
+   "tipo": "defect",
+   "resumo": "Python 3 cookie parsing bug causing authentication problems",
+   "verdade": [
+    "trac/web/api.py"
+   ],
+   "menciona_arquivo": false,
+   "previsto": {
+    "bm25": [
+     "trac/web/auth.py",
+     "trac/web/api.py",
+     "trac/web/session.py",
+     "trac/ticket/api.py",
+     "trac/web/modpython_frontend.py",
+     "trac/db/api.py"
+    ],
+    "ia": [
+     "trac/web/api.py",
+     "trac/web/auth.py",
+     "trac/web/session.py",
+     "trac/web/main.py"
+    ],
+    "pedagio": [
+     "trac/web/api.py",
+     "trac/web/auth.py",
+     "trac/web/session.py",
+     "trac/web/main.py",
+     "trac/util/datefmt.py",
+     "trac/util/text.py",
+     "trac/web/wsgi.py",
+     "trac/test.py"
+    ]
+   },
+   "alucinacoes": [],
+   "papel_dos_acertos": {
+    "trac/web/api.py": "ponto de mudança"
+   }
+  },
+  {
+   "ticket": "13886",
+   "tipo": "defect",
+   "resumo": "[timeline] max_daysback option set to `-1` doesn't work",
+   "verdade": [
+    "trac/timeline/web_ui.py"
+   ],
+   "menciona_arquivo": false,
+   "previsto": {
+    "bm25": [
+     "trac/config.py",
+     "trac/timeline/web_ui.py",
+     "trac/timeline/api.py",
+     "trac/timeline/__init__.py",
+     "trac/wiki/web_ui.py",
+     "trac/ticket/web_ui.py"
+    ],
+    "ia": [
+     "trac/timeline/web_ui.py",
+     "trac/config.py"
+    ],
+    "pedagio": [
+     "trac/timeline/web_ui.py",
+     "trac/config.py",
+     "trac/util/datefmt.py",
+     "trac/web/chrome.py",
+     "trac/web/__init__.py"
+    ]
+   },
+   "alucinacoes": [],
+   "papel_dos_acertos": {
+    "trac/timeline/web_ui.py": "ponto de mudança"
+   }
+  },
+  {
+   "ticket": "13893",
+   "tipo": "defect",
+   "resumo": "RSS feed of report with sort parameter raises TypeError: '<' not supported between instances of 'NoneType' and 'str'",
+   "verdade": [
+    "trac/ticket/report.py"
+   ],
+   "menciona_arquivo": true,
+   "previsto": {
+    "bm25": [
+     "trac/web/main.py",
+     "trac/ticket/model.py",
+     "trac/ticket/report.py",
+     "trac/mimeview/api.py",
+     "trac/ticket/query.py",
+     "trac/web/standalone.py"
+    ],
+    "ia": [
+     "trac/ticket/report.py",
+     "trac/util/__init__.py"
+    ],
+    "pedagio": [
+     "trac/ticket/report.py",
+     "trac/util/__init__.py",
+     "trac/web/chrome.py",
+     "trac/util/text.py",
+     "trac/web/api.py",
+     "trac/ticket/query.py"
+    ]
+   },
+   "alucinacoes": [],
+   "papel_dos_acertos": {
+    "trac/ticket/report.py": "ponto de mudança"
+   }
+  },
+  {
+   "ticket": "13896",
+   "tipo": "defect",
+   "resumo": "Util: fix is_path_below() when parent is root path",
+   "verdade": [
+    "trac/util/__init__.py"
+   ],
+   "menciona_arquivo": false,
+   "previsto": {
+    "bm25": [
+     "trac/admin/api.py",
+     "trac/util/__init__.py",
+     "trac/web/standalone.py",
+     "trac/versioncontrol/cache.py",
+     "trac/util/text.py",
+     "trac/versioncontrol/web_ui/util.py"
+    ],
+    "ia": [
+     "trac/util/__init__.py",
+     "trac/admin/api.py"
+    ],
+    "pedagio": [
+     "trac/util/__init__.py",
+     "trac/admin/api.py"
+    ]
+   },
+   "alucinacoes": [],
+   "papel_dos_acertos": {
+    "trac/util/__init__.py": "ponto de mudança"
+   }
+  },
+  {
+   "ticket": "13897",
+   "tipo": "defect",
+   "resumo": "Deprecation warnings for `passwd` and `db` arguments with PyMySQL 1.2.0",
+   "verdade": [
+    "trac/db/mysql_backend.py"
+   ],
+   "menciona_arquivo": true,
+   "previsto": {
+    "bm25": [
+     "trac/db/mysql_backend.py",
+     "trac/db/postgres_backend.py",
+     "trac/db/sqlite_backend.py",
+     "trac/db/pool.py",
+     "trac/db/api.py",
+     "trac/ticket/report.py"
+    ],
+    "ia": [
+     "trac/db/mysql_backend.py",
+     "setup.py"
+    ],
+    "pedagio": [
+     "trac/db/mysql_backend.py",
+     "setup.py",
+     "trac/db/api.py",
+     "trac/util/text.py",
+     "trac/db/util.py",
+     "trac/db/postgres_backend.py",
+     "trac/db/sqlite_backend.py"
+    ]
+   },
+   "alucinacoes": [],
+   "papel_dos_acertos": {
+    "trac/db/mysql_backend.py": "ponto de mudança"
+   }
+  },
+  {
+   "ticket": "13905",
+   "tipo": "defect",
+   "resumo": "div processor with `style` (no value) raises a TypeError",
+   "verdade": [
+    "trac/util/html.py"
+   ],
+   "menciona_arquivo": true,
+   "previsto": {
+    "bm25": [
+     "trac/wiki/formatter.py",
+     "trac/util/html.py",
+     "tracopt/versioncontrol/git/PyGIT.py",
+     "trac/mimeview/api.py",
+     "trac/util/__init__.py",
+     "tracopt/versioncontrol/git/git_fs.py"
+    ],
+    "ia": [
+     "trac/util/html.py",
+     "trac/wiki/formatter.py",
+     "trac/wiki/parser.py"
+    ],
+    "pedagio": [
+     "trac/util/html.py",
+     "trac/wiki/formatter.py",
+     "trac/wiki/parser.py",
+     "trac/util/presentation.py",
+     "trac/web/chrome.py",
+     "trac/wiki/intertrac.py",
+     "trac/util/translation.py",
+     "trac/wiki/api.py",
+     "trac/mimeview/rst.py"
+    ]
+   },
+   "alucinacoes": [],
+   "papel_dos_acertos": {
+    "trac/util/html.py": "ponto de mudança"
+   }
+  },
+  {
+   "ticket": "13906",
+   "tipo": "defect",
+   "resumo": "DeprecationWarning: os.path.commonprefix() is deprecated since Python 3.15",
+   "verdade": [
+    "trac/attachment.py",
+    "trac/mimeview/patch.py",
+    "trac/versioncontrol/web_ui/changeset.py",
+    "trac/web/chrome.py"
+   ],
+   "menciona_arquivo": true,
+   "previsto": {
+    "bm25": [
+     "trac/env.py",
+     "trac/admin/api.py",
+     "trac/web/standalone.py",
+     "tracopt/versioncontrol/git/git_fs.py",
+     "trac/attachment.py",
+     "trac/versioncontrol/web_ui/util.py"
+    ],
+    "ia": [
+     "trac/attachment.py",
+     "trac/web/chrome.py",
+     "trac/mimeview/patch.py",
+     "trac/versioncontrol/web_ui/changeset.py",
+     "trac/util/__init__.py"
+    ],
+    "pedagio": [
+     "trac/attachment.py",
+     "trac/web/chrome.py",
+     "trac/mimeview/patch.py",
+     "trac/versioncontrol/web_ui/changeset.py",
+     "trac/util/__init__.py",
+     "trac/util/datefmt.py",
+     "trac/admin/__init__.py",
+     "trac/util/text.py",
+     "tracopt/ticket/deleter.py",
+     "trac/wiki/web_ui.py",
+     "trac/wiki/model.py",
+     "trac/timeline/web_ui.py",
+     "trac/ticket/web_ui.py",
+     "trac/ticket/report.py"
+    ]
+   },
+   "alucinacoes": [],
+   "papel_dos_acertos": {
+    "trac/attachment.py": "ponto de mudança",
+    "trac/web/chrome.py": "ponto de mudança",
+    "trac/mimeview/patch.py": "ponto de mudança",
+    "trac/versioncontrol/web_ui/changeset.py": "ponto de mudança"
+   }
+  },
+  {
+   "ticket": "13908",
+   "tipo": "enhancement",
+   "resumo": "Upgrade to jQuery 3.6.4 and jQuery UI 1.13.3",
+   "verdade": [
+    "trac/web/chrome.py"
+   ],
+   "menciona_arquivo": false,
+   "previsto": {
+    "bm25": [
+     "trac/ticket/query.py",
+     "trac/dist.py",
+     "trac/db/convert.py",
+     "trac/web/chrome.py",
+     "trac/db/api.py",
+     "trac/ticket/web_ui.py"
+    ],
+    "ia": [
+     "trac/web/chrome.py",
+     "trac/util/datefmt.py",
+     "trac/dist.py"
+    ],
+    "pedagio": [
+     "trac/web/chrome.py",
+     "trac/util/datefmt.py",
+     "trac/dist.py",
+     "trac/util/__init__.py",
+     "trac/util/text.py",
+     "trac/versioncontrol/web_ui/changeset.py",
+     "trac/web/main.py",
+     "trac/timeline/web_ui.py"
+    ]
+   },
+   "alucinacoes": [],
+   "papel_dos_acertos": {
+    "trac/web/chrome.py": "ponto de mudança"
+   }
+  },
+  {
+   "ticket": "13914",
+   "tipo": "defect",
+   "resumo": "quick-jump search not working with diff: links",
+   "verdade": [
+    "trac/mimeview/rst.py",
+    "trac/search/web_ui.py"
+   ],
+   "menciona_arquivo": false,
+   "previsto": {
+    "bm25": [
+     "trac/versioncontrol/web_ui/changeset.py",
+     "trac/search/web_ui.py",
+     "trac/wiki/web_ui.py",
+     "trac/ticket/web_ui.py",
+     "trac/search/api.py",
+     "tracopt/versioncontrol/svn/svn_prop.py"
+    ],
+    "ia": [
+     "trac/search/web_ui.py",
+     "trac/versioncontrol/web_ui/changeset.py",
+     "trac/wiki/formatter.py",
+     "trac/util/html.py"
+    ],
+    "pedagio": [
+     "trac/search/web_ui.py",
+     "trac/versioncontrol/web_ui/changeset.py",
+     "trac/wiki/formatter.py",
+     "trac/util/html.py",
+     "trac/web/chrome.py",
+     "trac/config.py"
+    ]
+   },
+   "alucinacoes": [],
+   "papel_dos_acertos": {
+    "trac/search/web_ui.py": "ponto de mudança"
+   }
+  },
+  {
+   "ticket": "13920",
+   "tipo": "defect",
+   "resumo": "1 failure occurs with multipart 2.0.1",
+   "verdade": [
+    "trac/web/api.py"
+   ],
+   "menciona_arquivo": true,
+   "previsto": {
+    "bm25": [
+     "trac/web/api.py",
+     "trac/mimeview/api.py",
+     "tracopt/versioncontrol/git/PyGIT.py",
+     "trac/web/auth.py",
+     "trac/util/__init__.py",
+     "trac/web/modpython_frontend.py"
+    ],
+    "ia": [
+     "trac/web/api.py",
+     "setup.py"
+    ],
+    "pedagio": [
+     "trac/web/api.py",
+     "setup.py",
+     "trac/util/datefmt.py",
+     "trac/util/text.py",
+     "trac/web/wsgi.py",
+     "trac/web/main.py",
+     "trac/ticket/web_ui.py",
+     "trac/test.py"
+    ]
+   },
+   "alucinacoes": [],
+   "papel_dos_acertos": {
+    "trac/web/api.py": "ponto de mudança"
+   }
+  },
+  {
+   "ticket": "13922",
+   "tipo": "defect",
+   "resumo": "TypeError raised when downloading zip archive with symbolic links in Subversion repository",
+   "verdade": [
+    "trac/versioncontrol/web_ui/util.py"
+   ],
+   "menciona_arquivo": true,
+   "previsto": {
+    "bm25": [
+     "trac/web/main.py",
+     "tracopt/versioncontrol/svn/svn_fs.py",
+     "trac/versioncontrol/web_ui/changeset.py",
+     "trac/web/standalone.py",
+     "trac/web/api.py",
+     "trac/web/modpython_frontend.py"
+    ],
+    "ia": [
+     "trac/versioncontrol/web_ui/util.py",
+     "trac/versioncontrol/web_ui/changeset.py",
+     "trac/versioncontrol/web_ui/browser.py",
+     "tracopt/versioncontrol/svn/svn_fs.py"
+    ],
+    "pedagio": [
+     "trac/versioncontrol/web_ui/util.py",
+     "trac/versioncontrol/web_ui/changeset.py",
+     "trac/versioncontrol/web_ui/browser.py",
+     "tracopt/versioncontrol/svn/svn_fs.py",
+     "trac/util/__init__.py",
+     "trac/web/api.py",
+     "trac/util/datefmt.py"
+    ]
+   },
+   "alucinacoes": [],
+   "papel_dos_acertos": {
+    "trac/versioncontrol/web_ui/util.py": "ponto de mudança"
+   }
+  }
+ ]
+}
